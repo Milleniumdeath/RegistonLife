@@ -1,0 +1,78 @@
+{% load static %}<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>RegistonLife — Kirish</title>
+    <meta name="theme-color" content="#1180e0">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'icons/favicon-32.png' %}">
+    <style>
+        :root { color-scheme: light dark; }
+        body {
+            margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            background: #e8eef7; color: #334155; padding: 24px; text-align: center;
+        }
+        @media (prefers-color-scheme: dark) { body { background: #0f172a; color: #e2e8f0; } }
+        .card {
+            background: #f6f9fe; border-radius: 1.75rem; padding: 40px 32px; max-width: 380px; width: 100%;
+            box-shadow: 16px 16px 34px rgba(148,170,204,.55), -10px -10px 28px rgba(255,255,255,.95);
+        }
+        @media (prefers-color-scheme: dark) {
+            .card { background: #1e293b; box-shadow: 16px 16px 34px rgba(0,0,0,.5), -8px -8px 24px rgba(255,255,255,.04); }
+        }
+        img.logo { width: 72px; height: 72px; border-radius: 1.1rem; margin-bottom: 20px; }
+        h1 { font-size: 1.1rem; margin: 0 0 8px; }
+        p { font-size: .875rem; margin: 0; opacity: .75; line-height: 1.5; }
+        .spinner {
+            width: 30px; height: 30px; margin: 22px auto 0; border-radius: 50%;
+            border: 3px solid rgba(17,128,224,.25); border-top-color: #1180e0;
+            animation: spin .8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .err { color: #e11d48; font-weight: 600; }
+        a.btn {
+            display: inline-block; margin-top: 22px; padding: 14px 28px; border-radius: 1.5rem;
+            background: linear-gradient(135deg,#22d3ee,#0ea5e9 55%,#0284c7); color: #fff;
+            text-decoration: none; font-weight: 700; font-size: .875rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <img class="logo" src="{% static 'img/logo-mark.png' %}" alt="RegistonLife">
+        {% if ok %}
+            <h1>Kirish muvaffaqiyatli</h1>
+            <p>Sizni ilovaga yo'naltirmoqdamiz...</p>
+            <div class="spinner"></div>
+
+            {{ tokens|json_script:"auth-tokens" }}
+            {{ user_json|json_script:"auth-user" }}
+            {{ redirect_to|json_script:"auth-redirect" }}
+            <script>
+                (function () {
+                    try {
+                        var t = JSON.parse(document.getElementById('auth-tokens').textContent);
+                        var u = JSON.parse(document.getElementById('auth-user').textContent);
+                        var to = JSON.parse(document.getElementById('auth-redirect').textContent);
+                        localStorage.setItem('access_token', t.access);
+                        localStorage.setItem('refresh_token', t.refresh);
+                        localStorage.setItem('user_info', JSON.stringify(u));
+                        // Shartlar qabul qilinmagan bo'lsa, maqsad sahifasida
+                        // majburiy shartlar oynasi o'zi ochiladi (base.html).
+                        location.replace(to);
+                    } catch (e) {
+                        document.querySelector('.card').innerHTML =
+                            '<p class="err">Saqlashda xatolik. Qaytadan urinib ko\'ring.</p>' +
+                            '<a class="btn" href="/">Bosh sahifa</a>';
+                    }
+                })();
+            </script>
+        {% else %}
+            <h1 class="err">Kirish amalga oshmadi</h1>
+            <p>{{ error }}</p>
+            <a class="btn" href="/">Bosh sahifaga qaytish</a>
+        {% endif %}
+    </div>
+</body>
+</html>

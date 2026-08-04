@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+
+{% block title %}REGISTONLIFE — Ishchi Paneli{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8" x-data="workerPanel()">
+    <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Tasdiqlanishi Kutilayotgan Bronlar</h1>
+            <p class="text-xs text-slate-500">Mijozlar yuborgan to'lov cheklarini tekshiring va tasdiqlang</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="/worker/cashier/" class="clay-btn clay-press px-4 py-2.5 bg-gradient-to-br from-emerald-400 to-emerald-600 text-white text-xs font-semibold flex items-center gap-2">
+                <i data-lucide="calculator" class="w-4 h-4"></i> Kassa
+            </a>
+            <a href="/worker/reports/" class="clay-primary clay-press px-4 py-2.5 text-white text-xs font-semibold flex items-center gap-2">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Hisobot Bo'limi
+            </a>
+            <a href="/worker/settings/" class="clay-sm clay-press px-4 py-2.5 text-xs font-semibold flex items-center gap-2">
+                <i data-lucide="settings" class="w-4 h-4 text-cyan-500"></i> Sozlamalar
+            </a>
+            <button @click="fetchPendingBookings()" class="clay-icon clay-press p-2.5 text-xs font-semibold flex items-center gap-2 text-slate-500">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i> Yangilash
+            </button>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <template x-if="loading">
+        <p class="text-center py-10 text-slate-400">Yuklanmoqda...</p>
+    </template>
+
+    <!-- Bronlar Yo'q Holat -->
+    <template x-if="!loading && pendingBookings.length === 0">
+        <div class="text-center py-12 text-slate-400 clay">
+            <i data-lucide="check-circle-2" class="w-12 h-12 mx-auto mb-3 text-emerald-500 opacity-60"></i>
+            <p class="text-base font-semibold">Barcha bronlar ko'rib chiqilgan!</p>
+            <p class="text-xs">Hozirda kutilayotgan yangi cheklar yo'q.</p>
+        </div>
+    </template>
+
+    <!-- Bronlar Ro'yxati Card shaklida -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <template x-for="item in pendingBookings" :key="item.id">
+            <div class="clay-sm p-5 space-y-4">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span class="text-xs text-cyan-600 dark:text-cyan-400 font-bold" x-text="'ID: ' + item.id.substring(0,8)"></span>
+                        <h3 class="font-bold text-base text-slate-900 dark:text-white" x-text="(((item.user?.first_name||'') + ' ' + (item.user?.last_name||'')).trim()) || item.user?.username || 'Mijoz'"></h3>
+                        <p class="text-xs text-slate-500" x-text="'Tel: ' + (item.user?.phone_number || 'Biriktirilmagan')"></p>
+                    </div>
+                    <span class="bg-amber-500/10 text-amber-500 border border-amber-500/20 text-xs px-2.5 py-1 rounded-full font-bold">
+                        PENDING
+                    </span>
+                </div>
+
+                <div class="text-xs space-y-1 clay-inset p-3.5">
+                    <p>📅 Sana: <strong class="text-slate-800 dark:text-slate-200" x-text="item.booking_date"></strong></p>
+                    <p>⏰ Vaqt: <strong class="text-slate-800 dark:text-slate-200" x-text="item.start_time + ' - ' + item.end_time"></strong></p>
+                    <p>👥 Odam soni: <strong class="text-slate-800 dark:text-slate-200" x-text="item.num_people + ' kishi'"></strong></p>
+                    <p>💰 Avans: <strong class="text-amber-500 font-bold" x-text="parseInt(item.advance_amount).toLocaleString() + ' so\'m'"></strong></p>
+                </div>
+
+                <!-- Chek Rasmi -->
+                <div>
+                    <p class="text-xs font-semibold mb-1 text-slate-500">To'lov Cheki:</p>
+                    <template x-if="item.receipt_image">
+                        <a :href="item.receipt_image" target="_blank" class="block group relative overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 h-32 bg-slate-900">
+                            <img :src="item.receipt_image" class="w-full h-full object-cover group-hover:scale-105 transition-all">
+                            <div class="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs font-bold transition-all">
+                                Kattalashtirish
+                            </div>
+                        </a>
+                    </template>
+                    <template x-if="!item.receipt_image">
+                        <div class="p-3 bg-rose-500/10 text-rose-500 text-xs rounded-xl border border-rose-500/20">
+                            Chek hali yuklanmagan
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex gap-2 pt-2">
+                    <button @click="reviewBooking(item.id, 'confirmed')"
+                            class="flex-1 clay-btn clay-press bg-gradient-to-br from-emerald-400 to-emerald-600 text-white font-bold py-2.5 px-3 text-xs flex items-center justify-center gap-1">
+                        <i data-lucide="check" class="w-4 h-4"></i> Tasdiqlash
+                    </button>
+
+                    <button @click="rejectBookingPrompt(item.id)"
+                            class="flex-1 clay-sm clay-press text-rose-500 font-bold py-2.5 px-3 text-xs flex items-center justify-center gap-1">
+                        <i data-lucide="x" class="w-4 h-4"></i> Rad Etish
+                    </button>
+                </div>
+            </div>
+        </template>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Faqat ishchilar uchun (admin/mijoz o'z sahifasiga qaytariladi).
+    requireRole(['worker']);
+
+    function workerPanel() {
+        return {
+            pendingBookings: [],
+            loading: false,
+
+            async init() {
+                await this.fetchPendingBookings();
+            },
+
+            async fetchPendingBookings() {
+                this.loading = true;
+                try {
+                    const token = localStorage.getItem('access_token');
+                    const res = await authFetch('/api/bookings/worker/pending/', {
+                        headers: { 'Authorization': 'Bearer ' + token }
+                    });
+                    if (res.status === 403) {
+                        alert("Sizda ishchi huquqi yo'q!");
+                        window.location.href = '/';
+                        return;
+                    }
+                    this.pendingBookings = await res.json();
+                } catch (err) {
+                    console.error(err);
+                } finally {
+                    this.loading = false;
+                }
+            },
+
+            async reviewBooking(bookingId, newStatus, reason = '') {
+                try {
+                    const token = localStorage.getItem('access_token');
+                    const res = await authFetch(`/api/bookings/worker/${bookingId}/review/`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': 'Bearer ' + token,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            status: newStatus,
+                            rejection_reason: reason
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Xatolik yuz berdi');
+
+                    alert(data.message);
+                    this.fetchPendingBookings();
+                } catch (err) {
+                    alert(err.message);
+                }
+            },
+
+            rejectBookingPrompt(bookingId) {
+                const reason = prompt("Rad etilish sababini kiriting:", "To'lov cheki mos kelmadi");
+                if (reason !== null) {
+                    this.reviewBooking(bookingId, 'rejected', reason);
+                }
+            }
+        }
+    }
+</script>
+{% endblock %}

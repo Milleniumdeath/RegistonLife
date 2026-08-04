@@ -1,0 +1,286 @@
+{% extends 'base.html' %}
+
+{% block title %}RegistonLife — Oilaviy Basseyn Majmuasi{% endblock %}
+
+{% block content %}
+<style>
+    @keyframes floaty { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-18px) } }
+    @keyframes floaty-slow { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-26px) } }
+    .blob { animation: floaty 9s ease-in-out infinite; }
+    .blob-slow { animation: floaty-slow 13s ease-in-out infinite; }
+    .soft-shadow { box-shadow: 0 20px 60px -22px rgba(6, 148, 178, .35); }
+    .glass { backdrop-filter: blur(14px); }
+    html { scroll-behavior: smooth; }
+</style>
+
+<!-- ==================== HERO ==================== -->
+<section class="relative overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-b from-cyan-50 via-sky-50 to-white dark:from-slate-900 dark:via-slate-900 dark:to-slate-900"></div>
+    <div class="absolute -top-24 -left-20 w-80 h-80 bg-cyan-300/40 dark:bg-cyan-500/10 rounded-full blur-3xl blob"></div>
+    <div class="absolute top-10 -right-16 w-96 h-96 bg-teal-300/35 dark:bg-teal-500/10 rounded-full blur-3xl blob-slow"></div>
+    <div class="absolute bottom-0 left-1/3 w-72 h-72 bg-sky-300/30 dark:bg-sky-500/10 rounded-full blur-3xl blob"></div>
+
+    <div class="relative max-w-5xl mx-auto px-4 pt-20 pb-24 text-center">
+        <span class="inline-flex items-center gap-2 clay-sm text-cyan-700 dark:text-cyan-300 text-xs font-semibold px-5 py-2.5 mb-6">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Onlayn bron ochiq — bugunoq joy band qiling
+        </span>
+
+        <h1 class="text-5xl sm:text-7xl font-black tracking-tight mb-5 leading-[1.05]">
+            <span class="bg-gradient-to-r from-cyan-500 via-sky-500 to-teal-500 bg-clip-text text-transparent">RegistonLife</span>
+            <span class="block text-slate-800 dark:text-white text-3xl sm:text-4xl font-bold mt-3">Suv — orom va salomatlik manbai</span>
+        </h1>
+
+        <p class="text-slate-600 dark:text-slate-300 text-base sm:text-lg max-w-2xl mx-auto mb-9 leading-relaxed">
+            Toza va iliq suv, xavfsiz muhit, oila davrasida yoqimli dam olish.
+            O'zingizga qulay vaqtni tanlang — qolganini biz g'amxo'rlik bilan tayyorlaymiz.
+        </p>
+
+        <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3 justify-center mb-12">
+            <a href="/bron/" class="clay-primary clay-press text-white font-bold px-8 py-4 text-sm flex items-center justify-center gap-2">
+                <i data-lucide="calendar-heart" class="w-5 h-5"></i> Joy bron qilish
+            </a>
+            <a href="#narxlar" class="clay-sm clay-press text-slate-700 dark:text-slate-200 font-semibold px-8 py-4 text-sm flex items-center justify-center gap-2">
+                <i data-lucide="tag" class="w-5 h-5 text-cyan-500"></i> Narxlar va jadval
+            </a>
+            {% include 'includes/map_button.html' only %}
+        </div>
+
+        <!-- Ishonch belgilari -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-3xl mx-auto">
+            <div class="clay-sm px-4 py-3">
+                <p class="text-2xl font-black text-cyan-600 dark:text-cyan-400">24/7</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Suv filtratsiyasi</p>
+            </div>
+            <div class="clay-sm px-4 py-3">
+                <p class="text-2xl font-black text-teal-600 dark:text-teal-400">+28°</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Iliq suv harorati</p>
+            </div>
+            <div class="clay-sm px-4 py-3">
+                <p class="text-2xl font-black text-sky-600 dark:text-sky-400">100%</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Xavfsiz muhit</p>
+            </div>
+            <div class="clay-sm px-4 py-3">
+                <p class="text-2xl font-black text-cyan-600 dark:text-cyan-400">10%</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Faqat avans to'lov</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Yumshoq to'lqin ajratgich -->
+    <div class="relative -mb-1">
+        <svg viewBox="0 0 1440 120" class="w-full h-16 sm:h-24" preserveAspectRatio="none">
+            <path fill="currentColor" class="text-white dark:text-slate-900"
+                  d="M0,64 C240,120 480,8 720,48 C960,88 1200,40 1440,72 L1440,120 L0,120 Z"></path>
+        </svg>
+    </div>
+</section>
+
+<!-- ==================== AFZALLIKLAR ==================== -->
+<section class="bg-white dark:bg-slate-900 py-16">
+    <div class="max-w-6xl mx-auto px-4">
+        <div class="text-center mb-12">
+            <p class="text-xs font-bold tracking-widest text-cyan-500 uppercase mb-2">Nega aynan biz?</p>
+            <h2 class="text-3xl sm:text-4xl font-black text-slate-800 dark:text-white">Sizning orominigiz — bizning g'amxo'rligimiz</h2>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="group clay clay-press p-6">
+                <div class="w-12 h-12 clay-icon flex items-center justify-center mb-4 group-hover:scale-110 transition-transform text-cyan-500">
+                    <i data-lucide="droplets" class="w-6 h-6"></i>
+                </div>
+                <h3 class="font-bold text-slate-800 dark:text-white mb-1.5">Kristall toza suv</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">Zamonaviy filtratsiya va muntazam laboratoriya nazorati bilan tozalanadi.</p>
+            </div>
+
+            <div class="group clay clay-press p-6">
+                <div class="w-12 h-12 clay-icon flex items-center justify-center mb-4 group-hover:scale-110 transition-transform text-teal-500">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <h3 class="font-bold text-slate-800 dark:text-white mb-1.5">Doimiy xavfsizlik</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">Tajribali xodimlar smena bo'yicha nazorat qiladi — siz bemalol dam olasiz.</p>
+            </div>
+
+            <div class="group clay clay-press p-6">
+                <div class="w-12 h-12 clay-icon flex items-center justify-center mb-4 group-hover:scale-110 transition-transform text-sky-500">
+                    <i data-lucide="users" class="w-6 h-6"></i>
+                </div>
+                <h3 class="font-bold text-slate-800 dark:text-white mb-1.5">Oilaviy muhit</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">Bolalar uchun balonchalar va qulayliklar — butun oila uchun yoqimli maskan.</p>
+            </div>
+
+            <div class="group clay clay-press p-6">
+                <div class="w-12 h-12 clay-icon flex items-center justify-center mb-4 group-hover:scale-110 transition-transform text-emerald-500">
+                    <i data-lucide="smartphone" class="w-6 h-6"></i>
+                </div>
+                <h3 class="font-bold text-slate-800 dark:text-white mb-1.5">Oson onlayn bron</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">Bir necha bosishda joy band qiling — navbatda kutish shart emas.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== GALEREYA ==================== -->
+<section id="galereya" class="py-16 bg-gradient-to-b from-white to-cyan-50/50 dark:from-slate-900 dark:to-slate-800/30">
+    <div class="max-w-6xl mx-auto px-4">
+        <div class="text-center mb-10">
+            <p class="text-xs font-bold tracking-widest text-cyan-500 uppercase mb-2">Galereya</p>
+            <h2 class="text-3xl sm:text-4xl font-black text-slate-800 dark:text-white">Bir lahza suvda — bir umr xotira</h2>
+            <p class="text-slate-500 dark:text-slate-400 text-sm mt-2">Majmuamizning yorqin va salqin muhiti bilan tanishing</p>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <!-- Katta rasm -->
+            <figure class="col-span-2 row-span-2 relative overflow-hidden rounded-3xl group aspect-[4/3] bg-gradient-to-br from-cyan-400 to-sky-600">
+                <img src="https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=900&q=80"
+                     alt="Basseyn" onerror="this.style.display='none'"
+                     class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                <figcaption class="absolute bottom-0 inset-x-0 p-5 bg-gradient-to-t from-black/60 to-transparent text-white">
+                    <p class="font-bold text-lg">Asosiy basseyn</p>
+                    <p class="text-xs text-white/80">Kattalar uchun keng va chuqur havza</p>
+                </figcaption>
+            </figure>
+
+            <figure class="relative overflow-hidden rounded-3xl group aspect-square bg-gradient-to-br from-teal-400 to-cyan-600">
+                <img src="https://images.unsplash.com/photo-1560090995-01632a28895b?auto=format&fit=crop&w=600&q=80"
+                     alt="Suv" onerror="this.style.display='none'"
+                     class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+            </figure>
+
+            <figure class="relative overflow-hidden rounded-3xl group aspect-square bg-gradient-to-br from-sky-400 to-blue-600">
+                <img src="https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=600&q=80"
+                     alt="Dam olish zonasi" onerror="this.style.display='none'"
+                     class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+            </figure>
+
+            <figure class="relative overflow-hidden rounded-3xl group aspect-square bg-gradient-to-br from-cyan-400 to-teal-600">
+                <img src="https://images.unsplash.com/photo-1519315901367-f34ff9154487?auto=format&fit=crop&w=600&q=80"
+                     alt="Salqin suv" onerror="this.style.display='none'"
+                     class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+            </figure>
+
+            <figure class="relative overflow-hidden rounded-3xl group aspect-square bg-gradient-to-br from-blue-400 to-sky-600">
+                <img src="https://images.unsplash.com/photo-1600965962361-9035dbfd1c50?auto=format&fit=crop&w=600&q=80"
+                     alt="Bolalar zonasi" onerror="this.style.display='none'"
+                     class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
+                <figcaption class="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/60 to-transparent text-white">
+                    <p class="font-bold text-sm">Bolalar zonasi</p>
+                </figcaption>
+            </figure>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== BRON QILISHGA CHAQIRIQ ==================== -->
+<section class="relative py-16 bg-gradient-to-b from-white via-cyan-50/60 to-white dark:from-slate-900 dark:via-slate-800/40 dark:to-slate-900">
+    <div class="max-w-3xl mx-auto px-4 text-center">
+        <p class="text-xs font-bold tracking-widest text-cyan-500 uppercase mb-2">Bron qilish</p>
+        <h2 class="text-3xl sm:text-4xl font-black text-slate-800 dark:text-white mb-2">Qulay vaqtingizni tanlang</h2>
+        <p class="text-slate-500 dark:text-slate-400 text-sm mb-8">
+            Bir daqiqada band qiling — tasdiq ishchimizdan tez keladi
+        </p>
+
+        <div class="clay p-8 sm:p-10">
+            <div class="w-16 h-16 mx-auto mb-5 clay-icon flex items-center justify-center text-cyan-500">
+                <i data-lucide="calendar-heart" class="w-8 h-8"></i>
+            </div>
+            <p class="text-slate-600 dark:text-slate-300 text-sm mb-7 max-w-md mx-auto leading-relaxed">
+                Bo'sh vaqtlarni ko'rish va joy band qilish uchun bron sahifasiga o'ting.
+                Bron tasdiqlanishi uchun umumiy summaning
+                <strong class="text-cyan-500">10% avans</strong> to'lovi talab qilinadi.
+            </p>
+            <a href="/bron/" class="clay-primary clay-press inline-flex items-center gap-2 text-white font-bold px-8 py-4 text-sm">
+                <i data-lucide="calendar-plus" class="w-5 h-5"></i> Bron sahifasiga o'tish
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== JADVAL VA NARXLAR ==================== -->
+<section id="narxlar" class="py-16 bg-white dark:bg-slate-900">
+    <div class="max-w-5xl mx-auto px-4">
+        <div class="text-center mb-10">
+            <p class="text-xs font-bold tracking-widest text-cyan-500 uppercase mb-2">Ma'lumot</p>
+            <h2 class="text-3xl sm:text-4xl font-black text-slate-800 dark:text-white">Ish jadvali va xizmatlar</h2>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-5">
+            <!-- Jadval -->
+            <div class="clay p-6">
+                <h3 class="font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2">
+                    <span class="w-9 h-9 clay-icon flex items-center justify-center text-sky-500">
+                        <i data-lucide="clock" class="w-5 h-5"></i>
+                    </span> Ish kunlari
+                </h3>
+                <ul class="space-y-2.5">
+                    {% for s in schedules %}
+                    <li class="flex justify-between items-center text-sm py-1.5 border-b border-slate-100 dark:border-slate-700/50 last:border-0">
+                        <span class="text-slate-600 dark:text-slate-300 font-medium">{{ s.day_name }}</span>
+                        <span class="font-bold text-sky-600 dark:text-sky-400">{{ s.open_time|time:"H:i" }} – {{ s.close_time|time:"H:i" }}</span>
+                    </li>
+                    {% empty %}
+                    <li class="text-slate-400 text-sm py-2">Jadval tez orada e'lon qilinadi</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <!-- Qo'shimcha xizmatlar -->
+            <div class="clay p-6">
+                <h3 class="font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2">
+                    <span class="w-9 h-9 clay-icon flex items-center justify-center text-violet-500">
+                        <i data-lucide="package" class="w-5 h-5"></i>
+                    </span> Qo'shimcha buyumlar
+                </h3>
+                <ul class="space-y-2.5">
+                    {% for item in extra_items %}
+                    <li class="flex justify-between items-center text-sm py-1.5 border-b border-slate-100 dark:border-slate-700/50 last:border-0">
+                        <span class="text-slate-600 dark:text-slate-300 font-medium">{{ item.name }}</span>
+                        <span class="font-bold text-violet-600 dark:text-violet-400">{{ item.price|floatformat:0 }} so'm</span>
+                    </li>
+                    {% empty %}
+                    <li class="text-slate-400 text-sm py-2">Buyumlar tez orada qo'shiladi</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ==================== YAKUNIY CHAQIRIQ ==================== -->
+<section class="py-16 bg-gradient-to-b from-white to-cyan-50 dark:from-slate-900 dark:to-slate-800/40">
+    <div class="max-w-4xl mx-auto px-4">
+        <div class="relative overflow-hidden bg-gradient-to-br from-cyan-500 via-sky-500 to-teal-500 rounded-[2.5rem] p-10 sm:p-14 text-center text-white soft-shadow">
+            <div class="absolute -top-12 -right-12 w-52 h-52 bg-white/15 rounded-full blur-2xl blob"></div>
+            <div class="absolute -bottom-16 -left-10 w-56 h-56 bg-white/10 rounded-full blur-2xl blob-slow"></div>
+
+            <div class="relative">
+                <h2 class="text-3xl sm:text-4xl font-black mb-3">Bugun suvda orom oling</h2>
+                <p class="text-white/85 text-sm sm:text-base mb-8 max-w-xl mx-auto leading-relaxed">
+                    Joylar cheklangan — o'zingizga qulay vaqtni hoziroq band qiling va oilangiz bilan
+                    unutilmas kun o'tkazing.
+                </p>
+                <a href="/bron/" class="inline-flex items-center gap-2 clay-press bg-white text-cyan-600 font-bold px-8 py-4 rounded-[1.5rem] text-sm" style="box-shadow: 10px 12px 24px rgba(0,0,0,0.2), inset 0 4px 10px rgba(255,255,255,0.8), inset -4px -6px 12px rgba(6,148,178,0.12);">
+                    <i data-lucide="waves" class="w-5 h-5"></i> Hoziroq bron qilish
+                </a>
+            </div>
+        </div>
+
+        <div class="text-center mt-10 text-sm text-slate-500 dark:text-slate-400">
+            <p class="font-black text-lg bg-gradient-to-r from-cyan-500 to-teal-500 bg-clip-text text-transparent mb-1">RegistonLife</p>
+            <p>Oilaviy basseyn majmuasi — sog'liq, orom va quvonch</p>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block modals %}
+    {% include 'user/dashboard.html' %}
+    {% include 'user/upload_receipt.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Landing — mijozlar uchun. Ishchi/admin o'z paneliga qaytariladi (aralashmasin).
+    redirectStaffAway();
+</script>
+{% endblock %}

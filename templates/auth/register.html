@@ -1,0 +1,41 @@
+<!-- REGISTER / SHARTLAR + TELEFON MODAL (yangi foydalanuvchi uchun) -->
+<div x-show="registerModalOpen" x-cloak
+     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div class="clay max-w-md w-full p-8 relative">
+
+        <div class="text-center mb-6">
+            <div class="w-14 h-14 mx-auto mb-3 clay-icon flex items-center justify-center text-cyan-500">
+                <i data-lucide="user-check" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-xl font-bold">Ro'yxatdan o'tishni yakunlang</h3>
+            <p class="text-sm text-slate-500 mt-1">Buyurtma berish uchun telefon raqamingizni kiriting</p>
+        </div>
+
+        <!-- Shartlar oynasi -->
+        <div class="clay-inset p-4 mb-4 max-h-40 overflow-y-auto text-xs text-slate-600 dark:text-slate-300 space-y-2">
+            <p class="font-semibold text-slate-700 dark:text-slate-200">Foydalanish shartlari:</p>
+            <p>1. Bron qilingan vaqtda basseynga o'z vaqtida kelishingiz shart.</p>
+            <p>2. To'lovning 10% avans qismi bron tasdiqlanishi uchun oldindan to'lanadi.</p>
+            <p>3. Avans to'lovi bekor qilingan bronlar uchun qaytarilmaydi.</p>
+            <p>4. Basseyn ichki tartib-qoidalariga rioya qilinishi lozim.</p>
+            <p>5. Kiritilgan shaxsiy ma'lumotlar faqat xizmat ko'rsatish uchun ishlatiladi.</p>
+        </div>
+
+        <!-- Telefon raqam -->
+        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Telefon raqam</label>
+        <input type="tel" x-model="phoneNumber" placeholder="+998 90 123 45 67"
+               class="w-full clay-inset border-none px-4 py-3 text-sm mb-4 text-slate-700 dark:text-slate-100 focus:ring-2 focus:ring-cyan-400/60 outline-none">
+
+        <!-- Rozilik -->
+        <label class="flex items-start gap-2 mb-5 cursor-pointer">
+            <input type="checkbox" x-model="termsAccepted" class="mt-0.5 w-4 h-4 rounded accent-cyan-500">
+            <span class="text-xs text-slate-600 dark:text-slate-300">Men yuqoridagi foydalanish shartlari bilan tanishdim va roziman</span>
+        </label>
+
+        <button @click="submitTerms()" :disabled="submittingTerms || !termsAccepted"
+                class="w-full clay-primary clay-press disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3.5 text-sm flex items-center justify-center gap-2">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span x-text="submittingTerms ? 'Saqlanmoqda...' : 'Tasdiqlash va davom etish'"></span>
+        </button>
+    </div>
+</div>

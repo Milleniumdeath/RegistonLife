@@ -1,0 +1,34 @@
+# DIQQAT: git faqat qator BOSHIDAGI '#' ni izoh deb biladi.
+# Qator oxiriga izoh yozilsa, u naqshning bir qismiga aylanadi va ishlamaydi.
+
+# --- Maxfiy ma'lumotlar ---
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# --- Django ---
+# db.sqlite3 — mijoz emaillari; media/ — to'lov cheklari skrinshotlari;
+# staticfiles/ — collectstatic natijasi, serverda qayta yaratiladi.
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+media/
+*.log
+
+# --- IDE / muharrir ---
+.idea/
+.vscode/
+.claude/settings.local.json
+
+# --- OS ---
+.DS_Store
+Thumbs.db

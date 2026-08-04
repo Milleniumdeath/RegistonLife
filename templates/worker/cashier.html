@@ -1,0 +1,509 @@
+{% extends 'base.html' %}
+
+{% block title %}REGISTONLIFE — Kassa{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8" x-data="cashierPanel()" x-init="init()">
+
+    <!-- Sarlavha -->
+    <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+            <a href="/worker/dashboard/" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500" title="Ishchi paneli">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Kassa</h1>
+                <p class="text-xs text-slate-500">Offlayn mijozlarni qabul qilish va kirim/chiqim kiritish</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="/worker/reports/" class="clay-sm clay-press px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2">
+                <i data-lucide="bar-chart-3" class="w-4 h-4 text-cyan-500"></i> Hisobot
+            </a>
+            <a href="/worker/settings/" class="clay-sm clay-press px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2">
+                <i data-lucide="settings" class="w-4 h-4 text-cyan-500"></i> Sozlamalar
+            </a>
+        </div>
+    </div>
+
+    <!-- Yuklanmoqda -->
+    <template x-if="loading">
+        <p class="text-center py-16 text-slate-400 text-sm">Yuklanmoqda...</p>
+    </template>
+
+    <!-- SMENA YO'Q: smena ochish -->
+    <div x-show="!loading && !shift" x-cloak class="max-w-md mx-auto text-center clay p-8">
+        <div class="w-16 h-16 mx-auto mb-4 clay-icon flex items-center justify-center text-amber-500">
+            <i data-lucide="power" class="w-8 h-8"></i>
+        </div>
+        <h2 class="text-lg font-bold mb-1">Smena ochilmagan</h2>
+        <p class="text-sm text-slate-500 mb-5">Mijozlarni qabul qilish uchun avval smenangizni oching</p>
+
+        <label class="block text-xs font-semibold text-slate-500 mb-1.5 text-left">Smena turini tanlang</label>
+        <select x-model="shiftTypeChoice" class="w-full clay-inset border-none rounded-xl px-4 py-3 text-sm mb-4 outline-none focus:ring-2 focus:ring-cyan-500">
+            <option value="shift_1">1-smena (09:00 - 19:00)</option>
+            <option value="shift_2">2-smena (19:00 - 09:00)</option>
+        </select>
+
+        <button @click="startShift()" :disabled="submitting"
+                class="w-full clay-btn clay-press bg-gradient-to-br from-emerald-400 to-emerald-600 disabled:opacity-50 text-white font-bold py-3.5 text-sm flex items-center justify-center gap-2">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span x-text="submitting ? 'Ochilmoqda...' : 'Smenani ochish'"></span>
+        </button>
+    </div>
+
+    <!-- SMENA OCHIQ -->
+    <div x-show="!loading && shift" x-cloak class="space-y-6">
+
+        <!-- Smena statistikasi -->
+        <div class="clay-btn bg-gradient-to-br from-slate-700 to-slate-900 p-5 text-white" style="border-radius:1.75rem;">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 text-xs bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-full font-semibold">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Ochiq
+                    </span>
+                    <span class="text-sm text-slate-300" x-text="shiftLabel"></span>
+                </div>
+                <button @click="closeShift()" :disabled="submitting"
+                        class="clay-btn clay-press bg-gradient-to-br from-rose-400 to-rose-600 text-white text-xs font-semibold px-3.5 py-2 flex items-center gap-1.5">
+                    <i data-lucide="power" class="w-3.5 h-3.5"></i> Smenani yopish
+                </button>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <p class="text-[11px] text-slate-400">Tushum</p>
+                    <p class="text-lg font-black text-emerald-400" x-text="money(shift.total_income)"></p>
+                </div>
+                <div>
+                    <p class="text-[11px] text-slate-400">Chiqim</p>
+                    <p class="text-lg font-black text-rose-400" x-text="money(shift.total_expense)"></p>
+                </div>
+                <div>
+                    <p class="text-[11px] text-slate-400">Tashriflar</p>
+                    <p class="text-lg font-black text-cyan-400"><span x-text="shift.total_visitors"></span> <span class="text-xs">kishi</span></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-6">
+            <!-- YANGI TASHRIF (KIRIM) -->
+            <div class="clay-sm p-5">
+                <h2 class="text-sm font-bold mb-4 flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i> Yangi tashrif (kirim)
+                </h2>
+
+                <div class="grid grid-cols-3 gap-3 mb-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 mb-1">Jami odam</label>
+                        <input type="number" min="1" x-model.number="v_num" @input="clampGender('num')"
+                               class="w-full clay-inset border-none rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-blue-500 mb-1">Erkak ♂</label>
+                        <input type="number" min="0" x-model.number="v_male" @input="clampGender('male')"
+                               class="w-full clay-inset border-none rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-pink-500 mb-1">Ayol ♀</label>
+                        <input type="number" min="0" x-model.number="v_female" @input="clampGender('female')"
+                               class="w-full clay-inset border-none rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-pink-500">
+                    </div>
+                </div>
+
+                <!-- Jinslar taqsimoti nomuvofiq bo'lsa ogohlantirish -->
+                <p x-show="(v_male || 0) + (v_female || 0) > (v_num || 0)" x-cloak
+                   class="text-[11px] text-rose-500 font-semibold mb-3 flex items-center gap-1">
+                    <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                    Erkak va ayol soni jami odam sonidan oshib ketdi
+                </p>
+
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">1 kishi uchun narx (so'm)</label>
+                <input type="number" min="0" x-model.number="v_price" placeholder="30000"
+                       class="w-full clay-inset border-none rounded-xl px-3 py-2 text-sm mb-3 outline-none focus:ring-2 focus:ring-emerald-500">
+
+                <!-- Qo'shimcha buyumlar -->
+                <p class="text-[11px] font-semibold text-slate-500 mb-1.5">Qo'shimcha buyumlar (ixtiyoriy)</p>
+                <div class="space-y-2 mb-3 max-h-40 overflow-y-auto">
+                    <template x-for="item in extraItems" :key="item.id">
+                        <div class="flex items-center justify-between gap-2 clay-inset px-3 py-2">
+                            <label class="flex items-center gap-2 cursor-pointer text-sm">
+                                <input type="checkbox" @change="toggleItem(item.id)" :checked="selectedItems[item.id] !== undefined"
+                                       class="w-4 h-4 rounded accent-emerald-500">
+                                <span x-text="item.name"></span>
+                                <span class="text-xs text-slate-400" x-text="'(' + money(item.price) + ')'"></span>
+                            </label>
+                            <input type="number" min="1" x-show="selectedItems[item.id] !== undefined"
+                                   :value="selectedItems[item.id]" @input="setItemQty(item.id, $event.target.value)"
+                                   class="w-16 clay-inset border-none rounded-lg px-2 py-1 text-xs text-center outline-none">
+                        </div>
+                    </template>
+                    <template x-if="extraItems.length === 0">
+                        <p class="text-xs text-slate-400">Buyumlar kiritilmagan</p>
+                    </template>
+                </div>
+
+                <!-- CHEGIRMA -->
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-700 mb-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <p class="text-[11px] font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                            <i data-lucide="badge-percent" class="w-3.5 h-3.5"></i> Chegirma (ixtiyoriy)
+                        </p>
+                        <button x-show="d_value > 0" @click="clearDiscount()" type="button"
+                                class="text-[11px] text-rose-500 font-semibold hover:underline">Bekor qilish</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 mb-2">
+                        <!-- Turi: foiz yoki summa -->
+                        <div class="grid grid-cols-2 gap-1 clay-inset p-1">
+                            <button type="button" @click="d_type = 'percent'"
+                                    class="py-1.5 text-xs font-bold rounded-xl transition-all"
+                                    :class="d_type === 'percent' ? 'clay-sm text-amber-600' : 'text-slate-400'">Foiz %</button>
+                            <button type="button" @click="d_type = 'amount'"
+                                    class="py-1.5 text-xs font-bold rounded-xl transition-all"
+                                    :class="d_type === 'amount' ? 'clay-sm text-amber-600' : 'text-slate-400'">Summa</button>
+                        </div>
+                        <input type="number" min="0" x-model.number="d_value"
+                               :max="d_type === 'percent' ? 100 : visitSubtotal"
+                               :placeholder="d_type === 'percent' ? '10' : '20000'"
+                               class="w-full clay-inset border-none rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+
+                    <!-- Tez tanlash -->
+                    <div x-show="d_type === 'percent'" class="flex gap-1.5 mb-2">
+                        <template x-for="p in [5, 10, 15, 20, 50]" :key="p">
+                            <button type="button" @click="d_value = p"
+                                    class="flex-1 py-1 text-[11px] font-bold rounded-lg transition-all"
+                                    :class="d_value === p ? 'clay-sm text-amber-600' : 'clay-inset text-slate-400'"
+                                    x-text="p + '%'"></button>
+                        </template>
+                    </div>
+
+                    <input type="text" x-model="d_reason" maxlength="120" x-show="d_value > 0"
+                           placeholder="Chegirma sababi (masalan: Doimiy mijoz)"
+                           class="w-full clay-inset border-none rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <!-- Jami hisob -->
+                <div class="space-y-1 mb-3 text-sm">
+                    <div x-show="visitDiscount > 0" class="flex justify-between items-center text-xs">
+                        <span class="text-slate-400">Chegirmagacha:</span>
+                        <span class="text-slate-400 line-through" x-text="money(visitSubtotal)"></span>
+                    </div>
+                    <div x-show="visitDiscount > 0" class="flex justify-between items-center text-xs">
+                        <span class="text-amber-600 dark:text-amber-400 font-semibold">Chegirma:</span>
+                        <span class="text-amber-600 dark:text-amber-400 font-bold" x-text="'− ' + money(visitDiscount)"></span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500">Jami:</span>
+                        <span class="font-black text-emerald-600 dark:text-emerald-400" x-text="money(visitTotal)"></span>
+                    </div>
+                </div>
+
+                <button @click="submitVisit()" :disabled="submitting"
+                        class="w-full clay-btn clay-press bg-gradient-to-br from-emerald-400 to-emerald-600 disabled:opacity-50 text-white font-bold py-3 text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="check" class="w-4 h-4"></i> Kirim qilish
+                </button>
+            </div>
+
+            <div class="space-y-6">
+                <!-- XARAJAT (CHIQIM) -->
+                <div class="clay-sm p-5">
+                    <h2 class="text-sm font-bold mb-4 flex items-center gap-2 text-rose-600 dark:text-rose-400">
+                        <i data-lucide="minus-circle" class="w-4 h-4"></i> Xarajat (chiqim)
+                    </h2>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Turkum</label>
+                            <select x-model="e_category" class="w-full clay-inset border-none rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-rose-500">
+                                <option value="water">Suv</option>
+                                <option value="chemicals">Dori-darmon</option>
+                                <option value="electricity">Elektr energiyasi</option>
+                                <option value="other">Boshqa (ixtiyoriy)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Summa</label>
+                            <input type="number" min="0" x-model.number="e_amount"
+                                   class="w-full clay-inset border-none rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-rose-500">
+                        </div>
+                    </div>
+                    <input type="text" x-model="e_label" placeholder="Izoh (masalan: Xlor, ixtiyoriy chiqim)"
+                           class="w-full clay-inset border-none rounded-xl px-3 py-2 text-sm mb-3 outline-none focus:ring-2 focus:ring-rose-500">
+                    <button @click="submitExpense()" :disabled="submitting"
+                            class="w-full clay-btn clay-press bg-gradient-to-br from-rose-400 to-rose-600 disabled:opacity-50 text-white font-bold py-3 text-sm flex items-center justify-center gap-2">
+                        <i data-lucide="check" class="w-4 h-4"></i> Chiqim qo'shish
+                    </button>
+                </div>
+
+                <!-- IXTIYORIY KIRIM -->
+                <div class="clay-sm p-5">
+                    <h2 class="text-sm font-bold mb-4 flex items-center gap-2 text-violet-600 dark:text-violet-400">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i> Ixtiyoriy kirim
+                    </h2>
+                    <div class="grid grid-cols-2 gap-3 mb-3">
+                        <input type="text" x-model="i_label" placeholder="Izoh (Kafe, ijara...)"
+                               class="w-full clay-inset border-none rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-500">
+                        <input type="number" min="0" x-model.number="i_amount" placeholder="Summa"
+                               class="w-full clay-inset border-none rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-500">
+                    </div>
+                    <button @click="submitIncome()" :disabled="submitting"
+                            class="w-full clay-btn clay-press bg-gradient-to-br from-violet-400 to-violet-600 disabled:opacity-50 text-white font-bold py-3 text-sm flex items-center justify-center gap-2">
+                        <i data-lucide="check" class="w-4 h-4"></i> Kirim qo'shish
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Faqat ishchilar uchun.
+    requireRole(['worker']);
+
+    function cashierPanel() {
+        return {
+            loading: true,
+            submitting: false,
+            shift: null,
+            extraItems: [],
+            shiftTypeChoice: 'shift_1',
+
+            // Tashrif formasi
+            v_num: 1, v_male: 0, v_female: 0, v_price: 30000,
+            selectedItems: {},   // { item_id: quantity }
+
+            // Chegirma: turi ('percent' | 'amount'), qiymati va sababi
+            d_type: 'percent', d_value: 0, d_reason: '',
+
+            // Xarajat formasi
+            e_category: 'water', e_label: '', e_amount: null,
+
+            // Ixtiyoriy kirim formasi
+            i_label: '', i_amount: null,
+
+            async init() {
+                await Promise.all([this.fetchActiveShift(), this.fetchExtraItems()]);
+                this.loading = false;
+                this.$nextTick(() => lucide.createIcons());
+            },
+
+            get shiftLabel() {
+                if (!this.shift) return '';
+                return this.shift.shift_type === 'shift_2' ? '2-smena (19:00 - 09:00)' : '1-smena (09:00 - 19:00)';
+            },
+
+            // Chegirmagacha: asosiy narx + qo'shimcha buyumlar
+            get visitSubtotal() {
+                let total = (this.v_num || 0) * (this.v_price || 0);
+                for (const item of this.extraItems) {
+                    const qty = this.selectedItems[item.id];
+                    if (qty) total += parseFloat(item.price) * qty;
+                }
+                return total;
+            },
+
+            // Chegirma summasi (so'mda). Umumiy summadan oshib ketmaydi.
+            get visitDiscount() {
+                const val = Math.max(0, this.d_value || 0);
+                if (val <= 0) return 0;
+                const sub = this.visitSubtotal;
+                const raw = this.d_type === 'percent'
+                    ? sub * Math.min(val, 100) / 100
+                    : val;
+                return Math.min(Math.round(raw), sub);
+            },
+
+            // Mijoz to'laydigan yakuniy summa
+            get visitTotal() {
+                return this.visitSubtotal - this.visitDiscount;
+            },
+
+            clearDiscount() {
+                this.d_value = 0;
+                this.d_reason = '';
+            },
+
+            authHeaders(json = true) {
+                const h = { 'Authorization': 'Bearer ' + (localStorage.getItem('access_token') || '') };
+                if (json) h['Content-Type'] = 'application/json';
+                return h;
+            },
+
+            money(v) {
+                return (Math.round(v || 0)).toLocaleString('ru-RU').replace(/,/g, ' ') + " so'm";
+            },
+
+            notify(msg, type) {
+                // base.html mainApp toast'idan foydalanamiz (x-data <html> elementida)
+                try {
+                    const root = Alpine.$data(document.documentElement);
+                    if (root && root.showToast) { root.showToast(msg, type); return; }
+                } catch (e) { /* fallback */ }
+                alert(msg);
+            },
+
+            async fetchActiveShift() {
+                try {
+                    const res = await authFetch('/api/shifts/active/', { headers: this.authHeaders() });
+                    if (res.status === 403) {
+                        alert("Sizda kassaga kirish huquqi yo'q!");
+                        window.location.href = '/';
+                        return;
+                    }
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    this.shift = data.has_active_shift ? data.shift : null;
+                } catch (e) { console.error(e); }
+            },
+
+            async fetchExtraItems() {
+                try {
+                    const res = await authFetch('/api/pool/extra-items/', { headers: this.authHeaders() });
+                    this.extraItems = await res.json();
+                } catch (e) { console.error(e); }
+            },
+
+            async startShift() {
+                this.submitting = true;
+                try {
+                    const res = await authFetch('/api/shifts/start/', {
+                        method: 'POST', headers: this.authHeaders(),
+                        body: JSON.stringify({ shift_type: this.shiftTypeChoice }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Smena ochishda xatolik');
+                    this.shift = data;
+                    this.notify('Smena ochildi', 'success');
+                    this.$nextTick(() => lucide.createIcons());
+                } catch (err) { this.notify(err.message, 'error'); }
+                finally { this.submitting = false; }
+            },
+
+            async closeShift() {
+                if (!confirm('Smenani yopishni tasdiqlaysizmi?')) return;
+                this.submitting = true;
+                try {
+                    const res = await authFetch(`/api/shifts/${this.shift.id}/close/`, {
+                        method: 'POST', headers: this.authHeaders(),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Smena yopishda xatolik');
+                    this.shift = null;
+                    this.notify('Smena yopildi', 'success');
+                } catch (err) { this.notify(err.message, 'error'); }
+                finally { this.submitting = false; }
+            },
+
+            // Erkak + ayol soni jami odam sonidan oshmasligini ta'minlaydi.
+            // `changed` — qaysi maydon endigina tahrirlandi ('num' | 'male' | 'female');
+            // o'sha maydon qiymati saqlanib, ikkinchisi kamaytiriladi.
+            clampGender(changed = 'num') {
+                const num = Math.max(0, this.v_num || 0);
+                this.v_male = Math.min(Math.max(0, this.v_male || 0), num);
+                this.v_female = Math.min(Math.max(0, this.v_female || 0), num);
+
+                const over = this.v_male + this.v_female - num;
+                if (over > 0) {
+                    if (changed === 'male') {
+                        this.v_female = Math.max(0, this.v_female - over);
+                    } else {
+                        // 'female' yoki 'num' o'zgarganda erkaklar sonini kamaytiramiz
+                        this.v_male = Math.max(0, this.v_male - over);
+                    }
+                }
+            },
+
+            toggleItem(id) {
+                if (this.selectedItems[id] !== undefined) {
+                    delete this.selectedItems[id];
+                } else {
+                    this.selectedItems[id] = 1;
+                }
+            },
+
+            setItemQty(id, val) {
+                const q = Math.max(1, parseInt(val) || 1);
+                this.selectedItems[id] = q;
+            },
+
+            async submitVisit() {
+                if (!this.v_num || this.v_num < 1) { this.notify('Odam sonini kiriting', 'error'); return; }
+                if (this.v_price === null || this.v_price < 0) { this.notify('Narxni kiriting', 'error'); return; }
+                if ((this.v_male || 0) + (this.v_female || 0) > this.v_num) {
+                    this.notify("Erkak va ayol soni jami odam sonidan oshmasligi kerak", 'error'); return;
+                }
+                if (this.d_value > 0 && !this.d_reason.trim()) {
+                    this.notify('Chegirma sababini kiriting', 'error'); return;
+                }
+                const extra_items = Object.entries(this.selectedItems).map(([item_id, quantity]) => ({ item_id, quantity }));
+                const discount = this.d_value > 0
+                    ? (this.d_type === 'percent'
+                        ? { discount_percent: Math.min(this.d_value, 100), discount_reason: this.d_reason.trim() }
+                        : { discount_amount: this.visitDiscount, discount_reason: this.d_reason.trim() })
+                    : {};
+                this.submitting = true;
+                try {
+                    const res = await authFetch('/api/visits/create/', {
+                        method: 'POST', headers: this.authHeaders(),
+                        body: JSON.stringify({
+                            num_people: this.v_num, male_count: this.v_male || 0,
+                            female_count: this.v_female || 0, base_price: this.v_price,
+                            extra_items, ...discount,
+                        }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || Object.values(data)[0] || 'Kirim qilishda xatolik');
+                    this.notify(this.visitDiscount > 0
+                        ? `Mijoz kirim qilindi (${this.money(this.visitDiscount)} chegirma bilan)`
+                        : 'Mijoz kirim qilindi', 'success');
+                    // Formani tozalaymiz
+                    this.v_num = 1; this.v_male = 0; this.v_female = 0; this.selectedItems = {};
+                    this.clearDiscount();
+                    await this.fetchActiveShift();
+                    this.$nextTick(() => lucide.createIcons());
+                } catch (err) { this.notify(err.message, 'error'); }
+                finally { this.submitting = false; }
+            },
+
+            async submitExpense() {
+                if (!this.e_amount || this.e_amount <= 0) { this.notify('Summani kiriting', 'error'); return; }
+                this.submitting = true;
+                try {
+                    const res = await authFetch('/api/expenses/create/', {
+                        method: 'POST', headers: this.authHeaders(),
+                        body: JSON.stringify({ category: this.e_category, custom_label: this.e_label, amount: this.e_amount }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || Object.values(data)[0] || 'Xatolik');
+                    this.notify('Xarajat qo\'shildi', 'success');
+                    this.e_label = ''; this.e_amount = null;
+                    await this.fetchActiveShift();
+                    this.$nextTick(() => lucide.createIcons());
+                } catch (err) { this.notify(err.message, 'error'); }
+                finally { this.submitting = false; }
+            },
+
+            async submitIncome() {
+                if (!this.i_label) { this.notify('Izoh kiriting', 'error'); return; }
+                if (!this.i_amount || this.i_amount <= 0) { this.notify('Summani kiriting', 'error'); return; }
+                this.submitting = true;
+                try {
+                    const res = await authFetch('/api/transactions/other-income/', {
+                        method: 'POST', headers: this.authHeaders(),
+                        body: JSON.stringify({ label: this.i_label, amount: this.i_amount }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || Object.values(data)[0] || 'Xatolik');
+                    this.notify('Ixtiyoriy kirim qo\'shildi', 'success');
+                    this.i_label = ''; this.i_amount = null;
+                    await this.fetchActiveShift();
+                    this.$nextTick(() => lucide.createIcons());
+                } catch (err) { this.notify(err.message, 'error'); }
+                finally { this.submitting = false; }
+            },
+        }
+    }
+</script>
+{% endblock %}

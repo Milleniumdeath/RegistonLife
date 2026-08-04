@@ -1,0 +1,49 @@
+<!-- AUTH MODAL — Kirish yoki Ro'yxatdan o'tish (authMode ga qarab) -->
+<div x-show="loginModalOpen" x-cloak
+     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div @click.away="loginModalOpen = false"
+         class="clay max-w-md w-full p-8 relative text-center">
+
+        <button @click="loginModalOpen = false" class="absolute top-4 right-4 p-2 clay-icon clay-press text-slate-400">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+
+        <div class="w-16 h-16 mx-auto mb-4 clay-icon flex items-center justify-center text-cyan-500">
+            <i :data-lucide="authMode === 'register' ? 'user-plus' : 'log-in'" class="w-8 h-8"></i>
+        </div>
+
+        <h3 class="text-2xl font-bold mb-1"
+            x-text="authMode === 'register' ? 'Ro\'yxatdan o\'tish' : 'REGISTONLIFE\'ga kirish'"></h3>
+        <p class="text-sm text-slate-500 mb-6"
+           x-text="authMode === 'register'
+               ? 'Google hisobingiz bilan yangi hisob oching'
+               : 'Google hisobingiz orqali tez va xavfsiz kiring'"></p>
+
+        <!-- Google tugmasi shu yerga render bo'ladi -->
+        <div class="flex justify-center">
+            <div id="googleBtn"></div>
+        </div>
+
+        <!-- Client ID sozlanmagan bo'lsa ogohlantirish -->
+        <template x-if="!window.GOOGLE_CLIENT_ID">
+            <div class="mt-4 text-xs text-amber-600 bg-amber-500/10 border border-amber-500/20 rounded-xl p-3">
+                Google Client ID sozlanmagan. Administrator <code>.env</code> faylida
+                <code>GOOGLE_OAUTH_CLIENT_ID</code> ni kiritishi kerak.
+            </div>
+        </template>
+
+        <!-- Rejimlar orasida almashish -->
+        <div class="mt-6 text-xs text-slate-500">
+            <template x-if="authMode === 'login'">
+                <span>Hisobingiz yo'qmi?
+                    <button @click="authMode = 'register'" class="text-cyan-500 font-semibold hover:underline">Ro'yxatdan o'ting</button>
+                </span>
+            </template>
+            <template x-if="authMode === 'register'">
+                <span>Hisobingiz bormi?
+                    <button @click="authMode = 'login'" class="text-cyan-500 font-semibold hover:underline">Kirish</button>
+                </span>
+            </template>
+        </div>
+    </div>
+</div>

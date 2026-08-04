@@ -1,0 +1,49 @@
+{% load static %}{
+  "name": "RegistonLife — Basseyn Majmuasi",
+  "short_name": "RegistonLife",
+  "description": "Oilaviy basseyn majmuasi: onlayn bron qilish, to'lov va kabinet.",
+  "lang": "uz",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "theme_color": "#1180e0",
+  "background_color": "#e8eef7",
+  "categories": ["sports", "lifestyle", "health"],
+  "icons": [
+    {
+      "src": "{% static 'icons/icon-192.png' %}",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "{% static 'icons/icon-512.png' %}",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "{% static 'icons/icon-maskable-512.png' %}",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Joy bron qilish",
+      "short_name": "Bron",
+      "url": "/bron/",
+      "icons": [{ "src": "{% static 'icons/icon-192.png' %}", "sizes": "192x192" }]
+    },
+    {
+      "name": "Mening kabinetim",
+      "short_name": "Kabinet",
+      "url": "/profile/",
+      "icons": [{ "src": "{% static 'icons/icon-192.png' %}", "sizes": "192x192" }]
+    }
+  ]
+}

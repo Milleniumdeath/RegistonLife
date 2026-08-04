@@ -1,0 +1,61 @@
+<!-- USER DASHBOARD / MENING BRONLARIM MODAL -->
+<div x-show="myBookingsModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div @click.away="myBookingsModalOpen = false" class="clay max-w-2xl w-full p-6 relative">
+
+        <div class="flex justify-between items-center pb-4 border-b border-slate-200/60 dark:border-slate-700/60">
+            <h3 class="text-lg font-bold">Mening Bronlarim</h3>
+            <button @click="myBookingsModalOpen = false" class="p-2 clay-icon clay-press text-slate-400">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div class="py-4 space-y-3 max-h-[60vh] overflow-y-auto">
+            <!-- Yuklanmoqda -->
+            <template x-if="loadingBookings">
+                <p class="text-center py-8 text-slate-400 text-sm">Yuklanmoqda...</p>
+            </template>
+
+            <!-- Bo'sh holat -->
+            <template x-if="!loadingBookings && myBookings.length === 0">
+                <div class="text-center py-10 text-slate-400">
+                    <i data-lucide="calendar-x" class="w-10 h-10 mx-auto mb-2 opacity-50"></i>
+                    <p class="text-sm">Sizda hali bronlar yo'q</p>
+                </div>
+            </template>
+
+            <template x-for="item in myBookings" :key="item.id">
+                <div class="clay-sm p-4">
+                    <div class="flex justify-between items-start gap-3">
+                        <div>
+                            <div class="font-bold" x-text="item.booking_date"></div>
+                            <div class="text-xs text-slate-500" x-text="item.start_time + ' - ' + item.end_time + ' | ' + item.num_people + ' kishi'"></div>
+                            <div class="text-xs font-bold text-cyan-500 mt-1" x-text="'Avans: ' + money(item.advance_amount)"></div>
+                        </div>
+                        <div class="flex flex-col items-end gap-2">
+                            <!-- Status belgisi -->
+                            <span class="text-[11px] px-2.5 py-1 rounded-full font-bold border"
+                                  :class="{
+                                    'bg-amber-500/10 text-amber-600 border-amber-500/20': item.status === 'pending',
+                                    'bg-emerald-500/10 text-emerald-600 border-emerald-500/20': item.status === 'confirmed',
+                                    'bg-rose-500/10 text-rose-600 border-rose-500/20': item.status === 'rejected' || item.status === 'cancelled'
+                                  }"
+                                  x-text="{pending:'Kutilmoqda', confirmed:'Tasdiqlandi', rejected:'Rad etildi', cancelled:'Bekor qilindi'}[item.status] || item.status">
+                            </span>
+                            <!-- Chek yuklash tugmasi (faqat kutilayotgan va cheki yo'q bronlar) -->
+                            <button x-show="item.status === 'pending'"
+                                    @click="openReceiptModal(item)"
+                                    class="clay-primary clay-press text-white text-xs px-3 py-2 font-semibold flex items-center gap-1">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                <span x-text="item.receipt_image ? 'Chekni almashtirish' : 'To\'lov / Chek'"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Rad etilish sababi -->
+                    <template x-if="item.status === 'rejected' && item.rejection_reason">
+                        <p class="mt-2 text-xs text-rose-500 bg-rose-500/10 rounded-lg px-2 py-1" x-text="'Sabab: ' + item.rejection_reason"></p>
+                    </template>
+                </div>
+            </template>
+        </div>
+    </div>
+</div>

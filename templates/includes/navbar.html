@@ -1,0 +1,85 @@
+{% load static %}
+<header class="sticky top-3 z-40 mx-3 sm:mx-4 mt-3 clay-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+
+        <!-- Logo (har bir rol o'z bosh sahifasiga o'tadi) -->
+        <a :href="currentUser ? roleHome(currentUser.role) : '/'"
+           class="flex items-center gap-2.5 min-w-0">
+            <img src="{% static 'img/logo-mark.png' %}" alt="RegistonLife"
+                 class="w-9 h-9 sm:w-10 sm:h-10 shrink-0" width="40" height="40">
+            <span class="flex flex-col leading-none min-w-0">
+                <span class="text-base sm:text-xl font-black tracking-wider text-cyan-600 dark:text-cyan-400 truncate">REGISTONLIFE</span>
+                <span class="hidden sm:block text-[10px] font-bold tracking-[0.3em] text-slate-400">SWIMMING</span>
+            </span>
+        </a>
+
+        <!-- Right Menu -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Ilovani o'rnatish (faqat brauzer taklif qilganda) -->
+            <button x-show="canInstall" x-cloak @click="installApp()"
+                    class="clay-sm clay-press px-3 py-2.5 text-xs font-bold text-cyan-600 dark:text-cyan-400 flex items-center gap-1.5"
+                    title="Ilovani qurilmangizga o'rnatish">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Ilovani o'rnatish</span>
+            </button>
+
+            <!-- Theme Toggle -->
+            <button @click="toggleTheme()" class="p-2.5 clay-icon clay-press text-amber-500 dark:text-amber-300">
+                <i data-lucide="sun" x-show="darkMode" class="w-5 h-5"></i>
+                <i data-lucide="moon" x-show="!darkMode" class="w-5 h-5 text-indigo-400"></i>
+            </button>
+
+            <!-- Kirgan foydalanuvchi — HAR ROL FAQAT O'Z MENYUSINI KO'RADI -->
+            <template x-if="currentUser">
+                <div class="flex items-center gap-2">
+
+                    <!-- ADMIN: faqat admin panel -->
+                    <template x-if="currentUser.role === 'admin'">
+                        <a href="/manage/"
+                           class="clay-sm clay-press text-slate-800 dark:text-white px-4 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+                            <i data-lucide="shield" class="w-4 h-4"></i>
+                            <span>Admin Panel</span>
+                        </a>
+                    </template>
+
+                    <!-- ISHCHI: faqat ishchi paneli -->
+                    <template x-if="currentUser.role === 'worker'">
+                        <a href="/worker/dashboard/"
+                           class="clay-press text-white px-4 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5"
+                           style="border-radius:1.25rem;background:linear-gradient(135deg,#fbbf24,#f59e0b);box-shadow:var(--clay-color-shadow);">
+                            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                            <span>Ishchi Paneli</span>
+                        </a>
+                    </template>
+
+                    <!-- MIJOZ: faqat kabinet -->
+                    <template x-if="currentUser.role === 'user'">
+                        <a href="/profile/"
+                           class="clay-primary clay-press px-4 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                            <span>Kabinet</span>
+                        </a>
+                    </template>
+
+                    <button @click="logout()" class="p-2.5 clay-icon clay-press text-rose-500" title="Chiqish">
+                        <i data-lucide="log-out" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </template>
+
+            <!-- Mehmon — Kirish va Ro'yxatdan o'tish alohida -->
+            <template x-if="!currentUser">
+                <div class="flex items-center gap-2">
+                    <button @click="openAuth('login')"
+                            class="clay-sm clay-press px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">
+                        Kirish
+                    </button>
+                    <button @click="openAuth('register')"
+                            class="clay-primary clay-press px-4 py-2.5 text-xs sm:text-sm font-bold">
+                        Ro'yxatdan o'tish
+                    </button>
+                </div>
+            </template>
+        </div>
+    </div>
+</header>

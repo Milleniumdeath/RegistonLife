@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+
+{% block title %}RegistonLife — Joy bron qilish{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 py-8" x-init="fetchSlots()">
+
+    <!-- Sarlavha -->
+    <div class="flex items-start gap-3 mb-6">
+        <a href="/" class="p-2.5 clay-icon clay-press text-slate-500 shrink-0" title="Bosh sahifa">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </a>
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white">Joy bron qilish</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                Qulay sana va vaqtni tanlang — tasdiq ishchimizdan tez keladi
+            </p>
+        </div>
+    </div>
+
+    <!-- ==================== BRON FORMASI ==================== -->
+    <div class="clay p-6 sm:p-8 mb-6">
+        <!-- Sana va odamlar -->
+        <div class="grid sm:grid-cols-2 gap-4 mb-6">
+            <div>
+                <label class="block text-xs font-bold text-slate-500 mb-2 uppercase tracking-wide">Sana</label>
+                <input type="date" x-model="bookingDate" @change="fetchSlots()"
+                       :min="new Date().toISOString().slice(0, 10)"
+                       class="w-full clay-inset px-4 py-3.5 text-sm text-slate-700 dark:text-slate-100 outline-none border-none focus:ring-2 focus:ring-cyan-400/60">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-500 mb-2 uppercase tracking-wide">Odamlar soni</label>
+                <input type="number" min="1" x-model.number="numPeople"
+                       class="w-full clay-inset px-4 py-3.5 text-sm text-slate-700 dark:text-slate-100 outline-none border-none focus:ring-2 focus:ring-cyan-400/60">
+            </div>
+        </div>
+
+        <!-- Yuklanmoqda -->
+        <template x-if="loadingSlots">
+            <p class="text-center py-10 text-slate-400 text-sm">Bo'sh vaqtlar yuklanmoqda...</p>
+        </template>
+
+        <!-- Basseyn yopiq -->
+        <template x-if="!loadingSlots && poolClosed">
+            <div class="text-center py-10 clay-inset">
+                <i data-lucide="calendar-off" class="w-10 h-10 mx-auto mb-2 text-rose-400"></i>
+                <p class="text-sm font-semibold text-rose-600 dark:text-rose-400" x-text="closedMessage"></p>
+                <p class="text-xs text-slate-400 mt-1">Boshqa sanani tanlab ko'ring</p>
+            </div>
+        </template>
+
+        <!-- Slotlar -->
+        <div x-show="!loadingSlots && !poolClosed" class="mb-6">
+            <label class="block text-xs font-bold text-slate-500 mb-3 uppercase tracking-wide">Bo'sh vaqtlar</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <template x-for="slot in slots" :key="slot.start_time">
+                    <button @click="selectSlot(slot)" :disabled="!slot.is_available"
+                            :title="slot.is_available ? ''
+                                : (slot.is_past ? 'Bu vaqt o\'tib ketgan' : 'Bu vaqt to\'liq band — bron qilib bo\'lmaydi')"
+                            class="p-3.5 text-center transition-all duration-200"
+                            :class="selectedSlot && selectedSlot.start_time === slot.start_time
+                                ? 'clay-primary clay-press scale-[1.03]'
+                                : (slot.is_available
+                                    ? 'clay-sm clay-press text-slate-700 dark:text-slate-200 hover:text-cyan-500'
+                                    : (slot.is_past
+                                        ? 'clay-inset text-slate-400 dark:text-slate-600 cursor-not-allowed'
+                                        : 'clay-busy'))">
+                        <div class="text-sm font-bold"
+                             :class="!slot.is_available && 'line-through decoration-2 opacity-70'"
+                             x-text="slot.start_time + ' – ' + slot.end_time"></div>
+                        <div class="text-[11px] mt-0.5"
+                             :class="slot.is_available ? 'opacity-80' : 'font-bold uppercase tracking-wide'"
+                             x-text="slot.is_available
+                                 ? (slot.available_capacity + ' joy bor')
+                                 : (slot.is_past ? 'O\'tdi' : 'Band')"></div>
+                    </button>
+                </template>
+            </div>
+            <template x-if="slots.length === 0">
+                <p class="text-center py-6 text-slate-400 text-sm">Bu kun uchun vaqtlar mavjud emas</p>
+            </template>
+        </div>
+
+        <!-- Buyurtma tugmasi -->
+        <button @click="createBooking()" :disabled="creatingBooking || !selectedSlot"
+                class="w-full clay-primary clay-press disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold py-4 text-sm flex items-center justify-center gap-2">
+            <i data-lucide="calendar-check" class="w-5 h-5"></i>
+            <span x-text="creatingBooking ? 'Bron qilinmoqda...' : (selectedSlot ? ('Bron qilish — ' + selectedSlot.start_time) : 'Avval vaqtni tanlang')"></span>
+        </button>
+        <p class="text-[11px] text-slate-400 text-center mt-3 leading-relaxed">
+            Bron tasdiqlanishi uchun umumiy summaning <strong class="text-cyan-500">10% avans</strong> to'lovi talab qilinadi
+        </p>
+    </div>
+
+    <!-- Mening bronlarim (faqat kirgan mijozga) -->
+    <template x-if="currentUser">
+        <button @click="openMyBookings()"
+                class="w-full clay-sm clay-press py-3.5 text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-2 mb-3">
+            <i data-lucide="history" class="w-4 h-4 text-cyan-500"></i> Mening bronlarim
+        </button>
+    </template>
+
+    <!-- Basseynga yo'l (mehmonga ham ko'rinadi — kelishdan oldin manzil kerak) -->
+    <div class="mb-6">
+        {% include 'includes/map_button.html' with full=True only %}
+    </div>
+
+    <!-- ==================== JADVAL VA NARXLAR ==================== -->
+    <div class="grid sm:grid-cols-2 gap-4">
+        <!-- Ish jadvali -->
+        <div class="clay-sm p-5">
+            <h2 class="font-bold text-slate-800 dark:text-white mb-3 flex items-center gap-2 text-sm">
+                <span class="w-8 h-8 clay-icon flex items-center justify-center text-sky-500">
+                    <i data-lucide="clock" class="w-4 h-4"></i>
+                </span> Ish kunlari
+            </h2>
+            <ul class="space-y-1.5">
+                {% for s in schedules %}
+                <li class="flex justify-between items-center text-xs py-1.5 border-b border-slate-100 dark:border-slate-700/50 last:border-0">
+                    <span class="text-slate-600 dark:text-slate-300 font-medium">{{ s.day_name }}</span>
+                    <span class="font-bold text-sky-600 dark:text-sky-400">{{ s.open_time|time:"H:i" }} – {{ s.close_time|time:"H:i" }}</span>
+                </li>
+                {% empty %}
+                <li class="text-slate-400 text-xs py-2">Jadval tez orada e'lon qilinadi</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Qo'shimcha buyumlar -->
+        <div class="clay-sm p-5">
+            <h2 class="font-bold text-slate-800 dark:text-white mb-3 flex items-center gap-2 text-sm">
+                <span class="w-8 h-8 clay-icon flex items-center justify-center text-violet-500">
+                    <i data-lucide="package" class="w-4 h-4"></i>
+                </span> Qo'shimcha buyumlar
+            </h2>
+            <ul class="space-y-1.5">
+                {% for item in extra_items %}
+                <li class="flex justify-between items-center text-xs py-1.5 border-b border-slate-100 dark:border-slate-700/50 last:border-0">
+                    <span class="text-slate-600 dark:text-slate-300 font-medium">{{ item.name }}</span>
+                    <span class="font-bold text-violet-600 dark:text-violet-400">{{ item.price|floatformat:0 }} so'm</span>
+                </li>
+                {% empty %}
+                <li class="text-slate-400 text-xs py-2">Buyumlar tez orada qo'shiladi</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+    {% include 'user/dashboard.html' %}
+    {% include 'user/upload_receipt.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Bron sahifasi — mijozlar uchun. Ishchi/admin o'z paneliga qaytariladi.
+    redirectStaffAway();
+</script>
+{% endblock %}

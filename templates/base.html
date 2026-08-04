@@ -1,0 +1,699 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz" x-data="mainApp()" :class="{ 'dark': darkMode }">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>{% block title %}RegistonLife — Basseyn Majmuasi{% endblock %}</title>
+
+    <!-- Mobil ilova (PWA) ko'rinishi -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#1180e0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="RegistonLife">
+
+    <!-- Ikonkalar -->
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'icons/favicon-32.png' %}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'icons/icon-192.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}">
+
+    <!-- Google Client ID (landing kontekstidan; boshqa sahifalarda bo'sh) -->
+    <script>window.GOOGLE_CLIENT_ID = "{{ google_client_id|default:'' }}";</script>
+
+    <!-- Tailwind, AlpineJS, Lucide Icons, Google Identity Services -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Dark rejim 'class' strategiyasi orqali boshqariladi (OS sozlamasidan mustaqil) -->
+    <script>tailwind.config = { darkMode: 'class' };</script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+
+        /* ==================== CLAYMORPHISM DIZAYN TIZIMI ==================== */
+        :root {
+            --clay-bg: #e8eef7;            /* yumshoq havorang fon */
+            --clay-surface: #f6f9fe;        /* karta yuzasi */
+            --clay-radius: 1.75rem;
+            /* Loyday puffy soyalar (och rejim) */
+            --clay-shadow: 16px 16px 34px rgba(148,170,204,0.55),
+                           -10px -10px 28px rgba(255,255,255,0.95),
+                           inset 0 4px 10px rgba(255,255,255,0.9),
+                           inset -6px -8px 16px rgba(148,170,204,0.22);
+            --clay-shadow-sm: 8px 8px 18px rgba(148,170,204,0.5),
+                              -6px -6px 16px rgba(255,255,255,0.95),
+                              inset 0 2px 6px rgba(255,255,255,0.9),
+                              inset -4px -5px 10px rgba(148,170,204,0.2);
+            --clay-inset: inset 6px 6px 14px rgba(148,170,204,0.45),
+                          inset -6px -6px 14px rgba(255,255,255,0.9);
+            --clay-color-shadow: 14px 16px 30px rgba(6,148,178,0.35),
+                                 inset 0 6px 14px rgba(255,255,255,0.45),
+                                 inset -6px -8px 16px rgba(3,105,161,0.35);
+            /* Band (bron qilingan) holat — qizil */
+            --clay-busy-bg: #fde4e6;
+            --clay-busy-text: #e11d48;
+            --clay-busy-inset: inset 6px 6px 14px rgba(190,90,110,0.35),
+                               inset -6px -6px 14px rgba(255,255,255,0.85);
+        }
+        .dark {
+            --clay-bg: #0f172a;
+            --clay-surface: #1e293b;
+            --clay-shadow: 16px 16px 34px rgba(0,0,0,0.5),
+                           -8px -8px 24px rgba(255,255,255,0.04),
+                           inset 0 4px 10px rgba(255,255,255,0.05),
+                           inset -6px -8px 16px rgba(0,0,0,0.4);
+            --clay-shadow-sm: 8px 8px 18px rgba(0,0,0,0.5),
+                              -5px -5px 14px rgba(255,255,255,0.04),
+                              inset 0 2px 6px rgba(255,255,255,0.05),
+                              inset -4px -5px 10px rgba(0,0,0,0.4);
+            --clay-inset: inset 6px 6px 14px rgba(0,0,0,0.55),
+                          inset -6px -6px 14px rgba(255,255,255,0.05);
+            --clay-color-shadow: 14px 16px 30px rgba(0,0,0,0.5),
+                                 inset 0 6px 14px rgba(255,255,255,0.25),
+                                 inset -6px -8px 16px rgba(3,105,161,0.5);
+            /* Band (bron qilingan) holat — qizil (qorong'i rejim) */
+            --clay-busy-bg: #3b1520;
+            --clay-busy-text: #fb7185;
+            --clay-busy-inset: inset 6px 6px 14px rgba(0,0,0,0.6),
+                               inset -6px -6px 14px rgba(251,113,133,0.10);
+        }
+
+        /* Neytral puffy karta */
+        .clay {
+            background: var(--clay-surface);
+            border-radius: var(--clay-radius);
+            box-shadow: var(--clay-shadow);
+        }
+        .clay-sm { border-radius: 1.25rem; box-shadow: var(--clay-shadow-sm); background: var(--clay-surface); }
+
+        /* Ichkariga botgan yuza (inputlar, tanlangan holatlar) */
+        .clay-inset { background: var(--clay-bg); border-radius: 1.25rem; box-shadow: var(--clay-inset); }
+
+        /* Band (to'liq bron qilingan) — qizil, bosib bo'lmaydi */
+        .clay-busy {
+            background: var(--clay-busy-bg);
+            color: var(--clay-busy-text);
+            border-radius: 1.25rem;
+            box-shadow: var(--clay-busy-inset);
+            cursor: not-allowed;
+        }
+
+        /* Rangli (asosiy) clay tugma */
+        .clay-primary {
+            background: linear-gradient(135deg,#22d3ee 0%,#0ea5e9 55%,#0284c7 100%);
+            border-radius: 1.5rem;
+            box-shadow: var(--clay-color-shadow);
+            color: #fff;
+        }
+
+        /* Har qanday rangdagi clay tugma (Tailwind gradient klasslari bilan birga) */
+        .clay-btn {
+            border-radius: 1.25rem;
+            color: #fff;
+            box-shadow: 12px 14px 26px rgba(0,0,0,0.16),
+                        inset 0 5px 12px rgba(255,255,255,0.4),
+                        inset -5px -7px 14px rgba(0,0,0,0.22);
+        }
+        .dark .clay-btn {
+            box-shadow: 12px 14px 26px rgba(0,0,0,0.45),
+                        inset 0 5px 12px rgba(255,255,255,0.15),
+                        inset -5px -7px 14px rgba(0,0,0,0.4);
+        }
+
+        /* Bosilganda "yumshoq bosildi" effekti */
+        .clay-press { transition: transform .18s ease, box-shadow .18s ease; }
+        .clay-press:hover { transform: translateY(-3px); }
+        .clay-press:active { transform: translateY(1px) scale(.99); }
+        .clay-press:active.clay,
+        .clay-press:active.clay-sm { box-shadow: var(--clay-inset); }
+
+        /* Ikonka uchun yumaloq clay */
+        .clay-icon { border-radius: 1rem; box-shadow: var(--clay-shadow-sm); background: var(--clay-surface); }
+    </style>
+</head>
+<body style="background: var(--clay-bg);" class="text-slate-700 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors">
+
+    <!-- Header / Navbar -->
+    {% include 'includes/navbar.html' %}
+
+    <!-- Main Content -->
+    <main class="flex-1 pb-20 sm:pb-0">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Mobil pastki navigatsiya (faqat telefon ekranida, faqat mijoz/mehmon uchun) -->
+    <nav x-data="{ path: window.location.pathname }"
+         x-show="!currentUser || currentUser.role === 'user'" x-cloak
+         class="sm:hidden fixed bottom-3 inset-x-3 z-50 clay-sm"
+         style="padding-bottom: env(safe-area-inset-bottom);">
+        <div class="grid grid-cols-3 h-16">
+            <a href="/" class="flex flex-col items-center justify-center gap-1 transition-colors"
+               :class="path === '/' ? 'text-cyan-500' : 'text-slate-400'">
+                <i data-lucide="home" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold">Bosh sahifa</span>
+            </a>
+            <a href="/bron/" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-cyan-500 transition-colors">
+                <div class="-mt-7 w-14 h-14 clay-primary clay-press flex items-center justify-center text-white">
+                    <i data-lucide="calendar-plus" class="w-6 h-6"></i>
+                </div>
+                <span class="text-[10px] font-semibold text-cyan-500 -mt-0.5">Bron</span>
+            </a>
+            <a href="/profile/" class="flex flex-col items-center justify-center gap-1 transition-colors"
+               :class="path.startsWith('/profile') ? 'text-cyan-500' : 'text-slate-400'">
+                <i data-lucide="user" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold">Kabinet</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Global auth modallari (har bir sahifada mavjud: kirish + majburiy shartlar) -->
+    {% include 'auth/login.html' %}
+    {% include 'auth/register.html' %}
+
+    <!-- Sahifaga xos modallar -->
+    {% block modals %}{% endblock %}
+
+    <!-- Toast bildirishnoma -->
+    <div x-show="toast.show" x-cloak x-transition
+         class="fixed bottom-24 sm:bottom-6 right-4 sm:right-6 left-4 sm:left-auto z-[60] max-w-sm px-5 py-3.5 rounded-[1.5rem] text-white text-sm font-semibold flex items-center gap-2"
+         style="box-shadow: 12px 14px 28px rgba(0,0,0,0.28), inset 0 4px 10px rgba(255,255,255,0.28), inset -4px -6px 12px rgba(0,0,0,0.22);"
+         :class="toast.type === 'error' ? 'bg-rose-500' : (toast.type === 'success' ? 'bg-emerald-500' : 'bg-slate-800')">
+        <i :data-lucide="toast.type === 'error' ? 'alert-circle' : (toast.type === 'success' ? 'check-circle-2' : 'info')" class="w-5 h-5 shrink-0"></i>
+        <span x-text="toast.message"></span>
+    </div>
+
+    <script>
+        function mainApp() {
+            return {
+                darkMode: localStorage.getItem('theme') !== 'light',
+                currentUser: JSON.parse(localStorage.getItem('user_info') || 'null'),
+
+                // Modallar holati
+                loginModalOpen: false,          // Google auth oynasi (kirish/ro'yxat)
+                authMode: 'login',              // 'login' yoki 'register'
+                registerModalOpen: false,      // Shartlar + telefon oynasi
+                myBookingsModalOpen: false,
+                receiptModalOpen: false,
+
+                // Toast
+                toast: { show: false, message: '', type: 'info' },
+
+                // Auth vaqtinchalik
+                phoneNumber: '',
+                termsAccepted: false,
+                submittingTerms: false,
+                googleReady: false,
+
+                // PWA o'rnatish tugmasi holati
+                canInstall: false,
+
+                // Bron/slot holati
+                myBookings: [],
+                loadingBookings: false,
+
+                // Slot / buyurtma
+                bookingDate: new Date().toISOString().slice(0, 10),
+                slots: [],
+                loadingSlots: false,
+                poolClosed: false,
+                closedMessage: '',
+                selectedSlot: null,
+                numPeople: 1,
+                creatingBooking: false,
+
+                // To'lov / chek
+                selectedBookingForReceipt: null,
+                paymentSettings: null,
+                receiptFile: null,
+                uploadingReceipt: false,
+
+                // ---------- Umumiy ----------
+                init() {
+                    this.initGoogle();
+                    this.$nextTick(() => lucide.createIcons());
+
+                    // Sessiya tugagani uchun chiqarilgan bo'lsa — sababini aytamiz.
+                    const notice = sessionStorage.getItem('auth_notice');
+                    if (notice) {
+                        sessionStorage.removeItem('auth_notice');
+                        this.$nextTick(() => this.showToast(notice, 'error'));
+                    }
+
+                    // Google tugmasi login modal OCHILGANDA render bo'lsin
+                    // (yashirin div ichida GIS tugmasi noto'g'ri chiqadi)
+                    this.$watch('loginModalOpen', (open) => {
+                        if (open) this.$nextTick(() => this.renderGoogleBtn());
+                    });
+                    // Rejim (kirish/ro'yxat) o'zgarsa Google tugmasini qayta chizamiz
+                    this.$watch('authMode', () => {
+                        if (this.loginModalOpen) this.$nextTick(() => this.renderGoogleBtn());
+                    });
+                    // Kirgan, lekin foydalanish shartlarini hali qabul qilmagan
+                    // foydalanuvchiga majburiy shartlar oynasini ochamiz (yopib bo'lmaydi).
+                    if (this.currentUser && !this.currentUser.terms_accepted_at) {
+                        this.registerModalOpen = true;
+                    }
+
+                    // PWA: o'rnatish taklifi tayyor bo'lsa tugmani ko'rsatamiz
+                    this.canInstall = !!window.deferredInstallPrompt;
+                    window.addEventListener('pwa-installable', () => { this.canInstall = true; });
+                    window.addEventListener('pwa-installed', () => {
+                        this.canInstall = false;
+                        this.showToast("Ilova qurilmangizga o'rnatildi!", 'success');
+                    });
+                },
+
+                // Ilovani qurilmaga o'rnatish (brauzer taklifini chaqiradi)
+                async installApp() {
+                    const prompt = window.deferredInstallPrompt;
+                    if (!prompt) return;
+                    prompt.prompt();
+                    await prompt.userChoice;
+                    window.deferredInstallPrompt = null;
+                    this.canInstall = false;
+                },
+
+                showToast(message, type = 'info') {
+                    this.toast = { show: true, message, type };
+                    this.$nextTick(() => lucide.createIcons());
+                    setTimeout(() => { this.toast.show = false; }, 3500);
+                },
+
+                authHeaders(json = true) {
+                    const h = { 'Authorization': 'Bearer ' + (localStorage.getItem('access_token') || '') };
+                    if (json) h['Content-Type'] = 'application/json';
+                    return h;
+                },
+
+                money(v) {
+                    return (Math.round(v || 0)).toLocaleString('ru-RU').replace(/,/g, ' ') + " so'm";
+                },
+
+                toggleTheme() {
+                    this.darkMode = !this.darkMode;
+                    localStorage.setItem('theme', this.darkMode ? 'dark' : 'light');
+                },
+
+                logout() {
+                    clearSession();
+                    this.currentUser = null;
+                    window.location.href = '/';
+                },
+
+                // Auth oynasini kerakli rejimda ochish ('login' | 'register')
+                openAuth(mode = 'login') {
+                    this.authMode = mode;
+                    this.loginModalOpen = true;
+                },
+
+                // ---------- Google Auth ----------
+                // iOS'da bosh ekranga o'rnatilgan ilovada popup ishlamaydi
+                // (window.opener bo'sh bo'ladi va Google javobi qaytmaydi).
+                // Bunday holatda redirect oqimiga o'tamiz.
+                get needsRedirectAuth() {
+                    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                    const standalone = window.matchMedia('(display-mode: standalone)').matches ||
+                        window.navigator.standalone === true;
+                    return isIOS && standalone;
+                },
+
+                initGoogle() {
+                    if (!window.GOOGLE_CLIENT_ID) return;
+                    const tryInit = () => {
+                        if (!(window.google && google.accounts && google.accounts.id)) {
+                            return setTimeout(tryInit, 300);
+                        }
+                        this.googleReady = true;
+                        // Modal allaqachon ochiq bo'lsa, darhol render qilamiz
+                        if (this.loginModalOpen) this.renderGoogleBtn();
+                    };
+                    tryInit();
+                },
+
+                renderGoogleBtn() {
+                    if (!this.googleReady || !window.google) return;
+                    const btn = document.getElementById('googleBtn');
+                    if (!btn) return;
+
+                    // Rejim (kirish/ro'yxat) manzilga ta'sir qilgani uchun
+                    // har renderda qayta sozlaymiz.
+                    if (this.needsRedirectAuth) {
+                        google.accounts.id.initialize({
+                            client_id: window.GOOGLE_CLIENT_ID,
+                            ux_mode: 'redirect',
+                            login_uri: window.location.origin +
+                                '/api/auth/google/callback/' + this.authMode + '/',
+                        });
+                    } else {
+                        google.accounts.id.initialize({
+                            client_id: window.GOOGLE_CLIENT_ID,
+                            ux_mode: 'popup',
+                            callback: (resp) => this.handleGoogleResponse(resp),
+                        });
+                    }
+
+                    btn.innerHTML = '';   // rejim o'zgarganda qayta chizamiz
+                    google.accounts.id.renderButton(btn, {
+                        theme: this.darkMode ? 'filled_black' : 'outline',
+                        size: 'large', width: 300,
+                        text: this.authMode === 'register' ? 'signup_with' : 'signin_with',
+                        shape: 'pill',
+                    });
+                },
+
+                async handleGoogleResponse(response) {
+                    try {
+                        const res = await fetch('/api/auth/google/', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id_token: response.credential, mode: this.authMode }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            // "Kirish" bosildi, lekin hisob yo'q — ro'yxat rejimiga o'tkazamiz
+                            if (data.code === 'not_registered') {
+                                this.authMode = 'register';
+                                this.showToast(data.error, 'error');
+                                return;
+                            }
+                            throw new Error(data.error || data.detail || 'Kirishda xatolik');
+                        }
+
+                        localStorage.setItem('access_token', data.tokens.access);
+                        localStorage.setItem('refresh_token', data.tokens.refresh);
+                        localStorage.setItem('user_info', JSON.stringify(data.user));
+                        this.currentUser = data.user;
+                        this.loginModalOpen = false;
+
+                        // Yangi foydalanuvchi yoki shartlar qabul qilinmagan bo'lsa — shartlar oynasi
+                        if (!data.is_terms_accepted) {
+                            this.registerModalOpen = true;
+                        } else {
+                            this.showToast('Xush kelibsiz, ' + (data.user.first_name || '') + '!', 'success');
+                            this.redirectByRole(data.user.role);
+                        }
+                    } catch (err) {
+                        this.showToast(err.message, 'error');
+                    }
+                },
+
+                // Rol bo'yicha "bosh sahifa" manzili
+                roleHome(role) {
+                    if (role === 'admin') return '/manage/';
+                    if (role === 'worker') return '/worker/dashboard/';
+                    return '/';
+                },
+
+                // Kirishdan keyin qaysi sahifa ochiladi (mijoz — o'z kabineti)
+                loginDestination(role) {
+                    if (role === 'admin') return '/manage/';
+                    if (role === 'worker') return '/worker/dashboard/';
+                    return '/profile/';
+                },
+
+                redirectByRole(role) {
+                    // Mijoz bron qilish jarayonida bo'lsa (masalan /bron/ da kirdi) —
+                    // uni uzmaymiz, tanlagan vaqti yo'qolmasin.
+                    if (role === 'user' && window.location.pathname.startsWith('/bron')) return;
+
+                    const dest = this.loginDestination(role);
+                    if (window.location.pathname !== dest) window.location.href = dest;
+                },
+
+                async submitTerms() {
+                    if (!this.termsAccepted) { this.showToast('Avval shartlarga rozilik bildiring', 'error'); return; }
+                    if (!this.phoneNumber || this.phoneNumber.length < 9) { this.showToast("To'g'ri telefon raqam kiriting", 'error'); return; }
+                    this.submittingTerms = true;
+                    try {
+                        const res = await authFetch('/api/auth/accept-terms/', {
+                            method: 'POST',
+                            headers: this.authHeaders(),
+                            body: JSON.stringify({ phone_number: this.phoneNumber }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.error || Object.values(data)[0] || 'Xatolik');
+                        localStorage.setItem('user_info', JSON.stringify(data.user));
+                        this.currentUser = data.user;
+                        this.registerModalOpen = false;
+                        this.showToast('Ro\'yxatdan o\'tish yakunlandi!', 'success');
+                        // Shartlar qabul qilindi — foydalanuvchi o'z sahifasiga o'tadi.
+                        this.redirectByRole(data.user.role);
+                    } catch (err) {
+                        this.showToast(err.message, 'error');
+                    } finally {
+                        this.submittingTerms = false;
+                    }
+                },
+
+                // ---------- Mening bronlarim ----------
+                async fetchMyBookings() {
+                    this.loadingBookings = true;
+                    try {
+                        const res = await authFetch('/api/bookings/my-bookings/', { headers: this.authHeaders() });
+                        this.myBookings = await res.json();
+                        this.$nextTick(() => lucide.createIcons());
+                    } catch (err) {
+                        this.showToast('Bronlarni yuklashda xatolik', 'error');
+                    } finally {
+                        this.loadingBookings = false;
+                    }
+                },
+
+                openMyBookings() {
+                    if (!this.currentUser) { this.openAuth('login'); return; }
+                    this.myBookingsModalOpen = true;
+                    this.fetchMyBookings();
+                },
+
+                // ---------- Slotlar / buyurtma ----------
+                async fetchSlots() {
+                    this.loadingSlots = true;
+                    this.selectedSlot = null;
+                    this.poolClosed = false;
+                    try {
+                        const res = await fetch('/api/pool/slots/?date=' + this.bookingDate);
+                        const data = await res.json();
+                        if (data.is_open === false) {
+                            this.poolClosed = true;
+                            this.closedMessage = data.message || "Basseyn bu kunda ishlamaydi";
+                            this.slots = [];
+                        } else {
+                            this.slots = data.slots || [];
+                        }
+                        this.$nextTick(() => lucide.createIcons());
+                    } catch (err) {
+                        this.showToast('Slotlarni yuklashda xatolik', 'error');
+                    } finally {
+                        this.loadingSlots = false;
+                    }
+                },
+
+                selectSlot(slot) {
+                    if (!slot.is_available) return;
+                    this.selectedSlot = slot;
+                    if (this.numPeople > slot.available_capacity) this.numPeople = slot.available_capacity;
+                },
+
+                async createBooking() {
+                    if (!this.currentUser) { this.openAuth('login'); return; }
+                    if (this.currentUser.role !== 'user') { this.showToast('Faqat mijozlar bron qila oladi', 'error'); return; }
+                    if (!this.currentUser.phone_number) { this.registerModalOpen = true; return; }
+                    if (!this.selectedSlot) { this.showToast('Avval bo\'sh vaqtni tanlang', 'error'); return; }
+                    if (this.numPeople < 1) { this.showToast('Odam sonini kiriting', 'error'); return; }
+                    // Tanlangan vaqt shu orada to'lib qolgan bo'lishi mumkin
+                    if (!this.selectedSlot.is_available) {
+                        this.showToast('Bu vaqt band — boshqa vaqtni tanlang', 'error');
+                        this.selectedSlot = null; this.fetchSlots(); return;
+                    }
+                    if (this.numPeople > this.selectedSlot.available_capacity) {
+                        this.showToast(`Bu vaqtda faqat ${this.selectedSlot.available_capacity} ta joy bor`, 'error');
+                        return;
+                    }
+
+                    this.creatingBooking = true;
+                    try {
+                        const res = await authFetch('/api/bookings/my-bookings/', {
+                            method: 'POST',
+                            headers: this.authHeaders(),
+                            body: JSON.stringify({
+                                booking_date: this.bookingDate,
+                                start_time: this.selectedSlot.start_time,
+                                end_time: this.selectedSlot.end_time,
+                                num_people: this.numPeople,
+                            }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.error || (data.num_people && data.num_people[0]) || (data.booking_date && data.booking_date[0]) || 'Bron qilishda xatolik');
+
+                        this.showToast('Bron yaratildi! Endi avansni to\'lang.', 'success');
+                        this.selectedSlot = null;
+                        this.fetchSlots();
+                        // To'g'ridan-to'g'ri to'lov oynasini ochamiz
+                        this.openReceiptModal(data);
+                    } catch (err) {
+                        this.showToast(err.message, 'error');
+                    } finally {
+                        this.creatingBooking = false;
+                    }
+                },
+
+                // ---------- To'lov / chek yuklash ----------
+                async openReceiptModal(booking) {
+                    this.selectedBookingForReceipt = booking;
+                    this.receiptFile = null;
+                    this.receiptModalOpen = true;
+                    // To'lov karta ma'lumotini yuklaymiz
+                    try {
+                        const res = await authFetch('/api/pool/payment-settings/', { headers: this.authHeaders() });
+                        this.paymentSettings = res.ok ? await res.json() : null;
+                    } catch (e) {
+                        this.paymentSettings = null;
+                    }
+                    this.$nextTick(() => lucide.createIcons());
+                },
+
+                onReceiptFileChange(event) {
+                    this.receiptFile = event.target.files[0] || null;
+                },
+
+                async uploadReceipt() {
+                    if (!this.receiptFile) { this.showToast('Avval chek rasmini tanlang', 'error'); return; }
+                    this.uploadingReceipt = true;
+                    try {
+                        const fd = new FormData();
+                        fd.append('receipt_image', this.receiptFile);
+                        const res = await authFetch(`/api/bookings/${this.selectedBookingForReceipt.id}/upload-receipt/`, {
+                            method: 'POST',
+                            headers: this.authHeaders(false), // FormData — Content-Type qo'ymaymiz
+                            body: fd,
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.error || Object.values(data)[0] || 'Yuklashda xatolik');
+                        this.receiptModalOpen = false;
+                        this.showToast('Chek yuklandi! Ishchi tasdiqlashini kuting.', 'success');
+                        this.fetchMyBookings();
+                    } catch (err) {
+                        this.showToast(err.message, 'error');
+                    } finally {
+                        this.uploadingReceipt = false;
+                    }
+                },
+            }
+        }
+        document.addEventListener('DOMContentLoaded', () => lucide.createIcons());
+
+        // ---------- PWA: service worker va o'rnatish ----------
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('SW:', e));
+            });
+        }
+
+        // Brauzer "o'rnatish mumkin" deganda tugmani ko'rsatamiz
+        window.deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            window.deferredInstallPrompt = e;
+            window.dispatchEvent(new CustomEvent('pwa-installable'));
+        });
+        window.addEventListener('appinstalled', () => {
+            window.deferredInstallPrompt = null;
+            window.dispatchEvent(new CustomEvent('pwa-installed'));
+        });
+
+        // ---------- Sessiya: token yangilash (global) ----------
+        // Access token 1 kun yashaydi, refresh token — 7 kun. Ilgari access
+        // muddati tugagach har qanday so'rov 401 qaytarardi va sahifalar buni
+        // "sizda huquq yo'q" deb ko'rsatardi (admin ham shundan quvilardi).
+        // Endi 401 kelganda token jimgina yangilanadi va so'rov qayta yuboriladi.
+        let _refreshPromise = null;
+
+        function refreshAccessToken() {
+            // Bir vaqtda bir necha so'rov 401 olsa ham bitta refresh yetarli.
+            if (_refreshPromise) return _refreshPromise;
+
+            const refresh = localStorage.getItem('refresh_token');
+            if (!refresh) return Promise.resolve(null);
+
+            _refreshPromise = (async () => {
+                try {
+                    const res = await fetch('/api/auth/token/refresh/', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ refresh }),
+                    });
+                    if (!res.ok) return null;
+                    const data = await res.json();
+                    localStorage.setItem('access_token', data.access);
+                    // ROTATE_REFRESH_TOKENS yoqilgan — yangi refresh ham qaytadi.
+                    if (data.refresh) localStorage.setItem('refresh_token', data.refresh);
+                    return data.access;
+                } catch (e) {
+                    return null;
+                } finally {
+                    _refreshPromise = null;
+                }
+            })();
+            return _refreshPromise;
+        }
+
+        function clearSession() {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            localStorage.removeItem('user_info');
+        }
+
+        // Refresh ham yaramay qolganda (7 kundan ko'p kirilmagan) — chiqarib yuboramiz.
+        function endSession() {
+            clearSession();
+            sessionStorage.setItem('auth_notice', "Sessiya muddati tugadi. Iltimos, qaytadan kiring.");
+            window.location.replace('/');
+        }
+
+        // Avtorizatsiya talab qiladigan HAR BIR so'rov shu orqali ketishi kerak.
+        // Chaqiruvchi bergan headerlar saqlanadi, Authorization esa har urinishda
+        // eng oxirgi token bilan qayta qo'yiladi.
+        async function authFetch(url, options = {}) {
+            const send = (token) => {
+                const headers = new Headers(options.headers || {});
+                headers.set('Authorization', 'Bearer ' + (token || ''));
+                return fetch(url, { ...options, headers });
+            };
+
+            const res = await send(localStorage.getItem('access_token'));
+            if (res.status !== 401) return res;
+
+            const fresh = await refreshAccessToken();
+            if (!fresh) { endSession(); return res; }
+            return send(fresh);
+        }
+
+        // ---------- Rol bo'yicha sahifa himoyasi (global) ----------
+        // Har bir sahifa faqat o'z roliga mos foydalanuvchini kiritadi.
+        function roleHomePath(role) {
+            if (role === 'admin') return '/manage/';
+            if (role === 'worker') return '/worker/dashboard/';
+            return '/';
+        }
+        // allowed — ruxsat berilgan rollar ro'yxati, masalan ['worker'].
+        // Mos kelmasa foydalanuvchi o'z bosh sahifasiga, mehmon esa landing'ga yo'naltiriladi.
+        function requireRole(allowed) {
+            const u = JSON.parse(localStorage.getItem('user_info') || 'null');
+            if (!u) { window.location.replace('/'); return false; }
+            if (!allowed.includes(u.role)) { window.location.replace(roleHomePath(u.role)); return false; }
+            return true;
+        }
+        // Landing (ochiq sahifa) uchun: ishchi/adminni o'z paneliga qaytaradi.
+        function redirectStaffAway() {
+            const u = JSON.parse(localStorage.getItem('user_info') || 'null');
+            if (u && (u.role === 'worker' || u.role === 'admin')) {
+                window.location.replace(roleHomePath(u.role));
+            }
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

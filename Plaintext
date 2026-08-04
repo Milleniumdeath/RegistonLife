@@ -1,0 +1,13 @@
+Swimming_pool/
+│
+├── core/                   # Asosiy sozlamalar (settings.py, urls.py)
+├── authentication/         # User, Role va Google Auth
+├── pool_config/            # Jadval, Narxlar, Qo'shimcha buyumlar
+├── bookings/               # Online bron va cheklar
+├── shifts/                 # Ishchi smenalari
+├── visits/                 # Offlayn kassa
+├── expenses/               # Chiqimlar
+├── transactions/           # Kirimlar jurnali
+├── reports/                # PDF va Excel hisobotlar
+├── manage.py
+└── .env

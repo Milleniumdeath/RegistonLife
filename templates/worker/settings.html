@@ -1,0 +1,286 @@
+{% extends 'base.html' %}
+
+{% block title %}REGISTONLIFE — Sozlamalar{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8" x-data="workerSettings()" x-init="init()">
+
+    <!-- Sarlavha -->
+    <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+            <a href="/worker/dashboard/" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500" title="Ishchi paneli">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="settings" class="w-6 h-6 text-cyan-500"></i> Sozlamalar
+                </h1>
+                <p class="text-xs text-slate-500 mt-1">Jadval, narxlar, buyumlar va to'lov ma'lumotlari</p>
+            </div>
+        </div>
+        <a href="/worker/cashier/" class="clay-sm clay-press px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2">
+            <i data-lucide="calculator" class="w-4 h-4 text-emerald-500"></i> Kassa
+        </a>
+    </div>
+
+    <!-- Tablar -->
+    <div class="flex gap-1.5 mb-6 clay-inset p-1.5 overflow-x-auto">
+        <template x-for="t in tabs" :key="t.key">
+            <button @click="tab = t.key"
+                    class="flex-1 min-w-max px-4 py-2.5 rounded-[1rem] text-sm font-semibold transition-all flex items-center justify-center gap-1.5"
+                    :class="tab === t.key ? 'clay-sm text-cyan-600 dark:text-cyan-400' : 'text-slate-500 hover:text-slate-700'">
+                <i :data-lucide="t.icon" class="w-4 h-4"></i> <span x-text="t.label"></span>
+            </button>
+        </template>
+    </div>
+
+    <!-- ====================== JADVAL ====================== -->
+    <div x-show="tab === 'schedule'" x-cloak class="space-y-3">
+        <template x-for="row in schedule" :key="row.day_of_week">
+            <div class="clay-sm p-4 flex flex-wrap items-center gap-3">
+                <span class="font-bold w-24" x-text="dayNames[row.day_of_week]"></span>
+                <label class="flex items-center gap-2 cursor-pointer text-sm">
+                    <input type="checkbox" x-model="row.is_open" class="w-4 h-4 rounded accent-emerald-500">
+                    <span x-text="row.is_open ? 'Ochiq' : 'Yopiq'" :class="row.is_open ? 'text-emerald-600' : 'text-rose-500'"></span>
+                </label>
+                <div class="flex items-center gap-2" :class="!row.is_open && 'opacity-40 pointer-events-none'">
+                    <input type="time" x-model="row.open_time" class="clay-inset border-none rounded-lg px-2 py-1 text-sm">
+                    <span class="text-slate-400">—</span>
+                    <input type="time" x-model="row.close_time" class="clay-inset border-none rounded-lg px-2 py-1 text-sm">
+                </div>
+                <div class="flex items-center gap-1.5 text-sm">
+                    <span class="text-slate-500 text-xs">Sig'im:</span>
+                    <input type="number" min="1" x-model.number="row.max_capacity_per_slot" class="w-16 clay-inset border-none rounded-lg px-2 py-1 text-sm text-center">
+                </div>
+            </div>
+        </template>
+        <button @click="saveSchedule()" :disabled="saving" class="clay-primary clay-press disabled:opacity-50 text-white font-bold px-6 py-3 text-sm flex items-center gap-2">
+            <i data-lucide="save" class="w-4 h-4"></i> Jadvalni saqlash
+        </button>
+    </div>
+
+    <!-- ====================== NARXLAR ====================== -->
+    <div x-show="tab === 'pricing'" x-cloak class="space-y-3">
+        <template x-for="rule in pricing" :key="rule.id">
+            <div class="clay-sm p-4 flex flex-wrap items-center gap-3">
+                <span class="font-bold flex-1" x-text="rule.day_type === 'WEEKEND' ? 'Dam olish kunlari (Shanba-Yakshanba)' : 'Ish kunlari (Dushanba-Juma)'"></span>
+                <div class="flex items-center gap-1.5 text-sm">
+                    <input type="number" min="0" x-model.number="rule.price_per_person_per_hour" class="w-28 clay-inset border-none rounded-lg px-2 py-1 text-sm text-right">
+                    <span class="text-slate-500 text-xs">so'm/kishi/soat</span>
+                </div>
+                <label class="flex items-center gap-1.5 text-sm cursor-pointer">
+                    <input type="checkbox" x-model="rule.is_active" class="w-4 h-4 rounded accent-emerald-500"> Faol
+                </label>
+                <button @click="savePricingRule(rule)" :disabled="saving" class="clay-primary clay-press text-white text-xs font-semibold px-4 py-2">Saqlash</button>
+            </div>
+        </template>
+        <template x-if="pricing.length === 0">
+            <div class="text-center py-6 text-slate-400 text-sm">
+                Narx qoidalari yo'q.
+                <button @click="createDefaultPricing()" class="text-cyan-500 font-semibold underline">Standart qoidalarni yaratish</button>
+            </div>
+        </template>
+    </div>
+
+    <!-- ====================== BUYUMLAR ====================== -->
+    <div x-show="tab === 'items'" x-cloak class="space-y-3">
+        <div class="grid sm:grid-cols-3 gap-2 clay-sm p-4">
+            <input type="text" x-model="newItem.name" placeholder="Buyum nomi (Baloncha...)" class="clay-inset border-none rounded-lg px-3 py-2 text-sm">
+            <input type="number" min="0" x-model.number="newItem.price" placeholder="Narxi" class="clay-inset border-none rounded-lg px-3 py-2 text-sm">
+            <button @click="addItem()" :disabled="saving" class="clay-btn clay-press bg-gradient-to-br from-emerald-400 to-emerald-600 text-white font-bold py-2.5 text-sm flex items-center justify-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> Qo'shish</button>
+        </div>
+        <template x-for="item in items" :key="item.id">
+            <div class="clay-sm p-4 flex items-center justify-between">
+                <div>
+                    <p class="font-bold" x-text="item.name"></p>
+                    <p class="text-xs text-slate-500" x-text="money(item.price)"></p>
+                </div>
+                <span class="text-xs px-2.5 py-1 rounded-full font-semibold" :class="item.is_active ? 'bg-emerald-500/10 text-emerald-600' : 'bg-slate-200 dark:bg-slate-700 text-slate-500'" x-text="item.is_active ? 'Faol' : 'Nofaol'"></span>
+            </div>
+        </template>
+        <template x-if="items.length === 0"><p class="text-center py-6 text-slate-400 text-sm">Buyumlar hali kiritilmagan</p></template>
+    </div>
+
+    <!-- ====================== TO'LOV ====================== -->
+    <div x-show="tab === 'payment'" x-cloak class="max-w-md space-y-3">
+        <div class="clay-sm p-5 space-y-3">
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Karta raqami</label>
+                <input type="text" x-model="payment.card_number" placeholder="8600 1234 5678 9012" class="w-full clay-inset border-none rounded-xl px-3 py-2.5 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Karta egasi (F.I.O)</label>
+                <input type="text" x-model="payment.card_holder" placeholder="ISM FAMILIYA" class="w-full clay-inset border-none rounded-xl px-3 py-2.5 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Bank nomi (ixtiyoriy)</label>
+                <input type="text" x-model="payment.bank_name" placeholder="Ipak Yuli" class="w-full clay-inset border-none rounded-xl px-3 py-2.5 text-sm">
+            </div>
+            <button @click="savePayment()" :disabled="saving" class="w-full clay-primary clay-press disabled:opacity-50 text-white font-bold py-3 text-sm flex items-center justify-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i> To'lov ma'lumotini saqlash
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Faqat ishchilar uchun.
+    requireRole(['worker']);
+
+    function workerSettings() {
+        return {
+            tab: 'schedule',
+            saving: false,
+            tabs: [
+                { key: 'schedule', label: 'Jadval', icon: 'calendar' },
+                { key: 'pricing', label: 'Narxlar', icon: 'tag' },
+                { key: 'items', label: 'Buyumlar', icon: 'package' },
+                { key: 'payment', label: "To'lov", icon: 'credit-card' },
+            ],
+            dayNames: ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'],
+
+            schedule: [],
+            pricing: [],
+            items: [],
+            payment: { card_number: '', card_holder: '', bank_name: '' },
+            newItem: { name: '', price: null },
+
+            authHeaders() {
+                return { 'Authorization': 'Bearer ' + (localStorage.getItem('access_token') || ''), 'Content-Type': 'application/json' };
+            },
+            money(v) {
+                return (Math.round(v || 0)).toLocaleString('ru-RU').replace(/,/g, ' ') + " so'm";
+            },
+            showToast(msg, type = 'info') {
+                try {
+                    const root = Alpine.$data(document.documentElement);
+                    if (root && root.showToast) { root.showToast(msg, type); return; }
+                } catch (e) { /* fallback */ }
+                alert(msg);
+            },
+
+            async init() {
+                // Ishchi huquqini tekshiramiz (jadval endpointi ishchi/admin uchun).
+                // 401 — huquq emas, token muddati; uni authFetch hal qiladi.
+                const res = await authFetch('/api/pool/schedule/manage/', { headers: this.authHeaders() });
+                if (res.status === 403) {
+                    alert("Sizda bu bo'limga kirish huquqi yo'q!");
+                    window.location.href = '/';
+                    return;
+                }
+                if (!res.ok) return;
+                const existing = await res.json();
+                this.buildSchedule(existing);
+                await Promise.all([this.loadPricing(), this.loadItems(), this.loadPayment()]);
+                this.$watch('tab', () => this.$nextTick(() => lucide.createIcons()));
+                this.$nextTick(() => lucide.createIcons());
+            },
+
+            // Jadval
+            buildSchedule(existing) {
+                const byDay = {};
+                existing.forEach(s => byDay[s.day_of_week] = s);
+                this.schedule = [];
+                for (let d = 0; d < 7; d++) {
+                    const s = byDay[d];
+                    this.schedule.push(s ? {
+                        day_of_week: d, is_open: s.is_open,
+                        open_time: (s.open_time || '09:00').slice(0, 5),
+                        close_time: (s.close_time || '21:00').slice(0, 5),
+                        slot_duration_minutes: s.slot_duration_minutes || 60,
+                        max_capacity_per_slot: s.max_capacity_per_slot || 20,
+                    } : {
+                        day_of_week: d, is_open: false, open_time: '09:00', close_time: '21:00',
+                        slot_duration_minutes: 60, max_capacity_per_slot: 20,
+                    });
+                }
+            },
+
+            async saveSchedule() {
+                this.saving = true;
+                try {
+                    const res = await authFetch('/api/pool/schedule/manage/', {
+                        method: 'POST', headers: this.authHeaders(), body: JSON.stringify(this.schedule),
+                    });
+                    if (!res.ok) throw new Error('Saqlashda xatolik');
+                    this.showToast('Jadval saqlandi', 'success');
+                } catch (e) { this.showToast(e.message, 'error'); } finally { this.saving = false; }
+            },
+
+            // Narxlar
+            async loadPricing() {
+                const res = await authFetch('/api/bookings/pricing/', { headers: this.authHeaders() });
+                this.pricing = res.ok ? await res.json() : [];
+            },
+            async savePricingRule(rule) {
+                this.saving = true;
+                try {
+                    const res = await authFetch(`/api/bookings/pricing/${rule.id}/`, {
+                        method: 'PUT', headers: this.authHeaders(),
+                        body: JSON.stringify({ price_per_person_per_hour: rule.price_per_person_per_hour, is_active: rule.is_active }),
+                    });
+                    if (!res.ok) throw new Error('Saqlashda xatolik');
+                    this.showToast('Narx saqlandi', 'success');
+                } catch (e) { this.showToast(e.message, 'error'); } finally { this.saving = false; }
+            },
+            async createDefaultPricing() {
+                this.saving = true;
+                try {
+                    for (const [name, day_type] of [['Ish kunlari narxi', 'WEEKDAY'], ['Dam olish kunlari narxi', 'WEEKEND']]) {
+                        await authFetch('/api/bookings/pricing/', {
+                            method: 'POST', headers: this.authHeaders(),
+                            body: JSON.stringify({ name, day_type, price_per_person_per_hour: 30000, is_active: true }),
+                        });
+                    }
+                    await this.loadPricing();
+                    this.showToast('Standart narxlar yaratildi', 'success');
+                    this.$nextTick(() => lucide.createIcons());
+                } catch (e) { this.showToast(e.message, 'error'); } finally { this.saving = false; }
+            },
+
+            // Buyumlar
+            async loadItems() {
+                const res = await authFetch('/api/pool/extra-items/', { headers: this.authHeaders() });
+                this.items = res.ok ? await res.json() : [];
+            },
+            async addItem() {
+                if (!this.newItem.name || !this.newItem.price) { this.showToast('Nom va narxni kiriting', 'error'); return; }
+                this.saving = true;
+                try {
+                    const res = await authFetch('/api/pool/extra-items/', {
+                        method: 'POST', headers: this.authHeaders(),
+                        body: JSON.stringify({ name: this.newItem.name, price: this.newItem.price, is_active: true }),
+                    });
+                    if (!res.ok) throw new Error('Qo\'shishda xatolik');
+                    this.newItem = { name: '', price: null };
+                    await this.loadItems();
+                    this.showToast('Buyum qo\'shildi', 'success');
+                    this.$nextTick(() => lucide.createIcons());
+                } catch (e) { this.showToast(e.message, 'error'); } finally { this.saving = false; }
+            },
+
+            // To'lov
+            async loadPayment() {
+                const res = await authFetch('/api/pool/payment-settings/', { headers: this.authHeaders() });
+                if (res.ok) {
+                    const d = await res.json();
+                    this.payment = { card_number: d.card_number || '', card_holder: d.card_holder || '', bank_name: d.bank_name || '' };
+                }
+            },
+            async savePayment() {
+                if (!this.payment.card_number || !this.payment.card_holder) { this.showToast('Karta raqami va egasini kiriting', 'error'); return; }
+                this.saving = true;
+                try {
+                    const res = await authFetch('/api/pool/payment-settings/', {
+                        method: 'POST', headers: this.authHeaders(), body: JSON.stringify(this.payment),
+                    });
+                    if (!res.ok) throw new Error('Saqlashda xatolik');
+                    this.showToast('To\'lov ma\'lumoti saqlandi', 'success');
+                } catch (e) { this.showToast(e.message, 'error'); } finally { this.saving = false; }
+            },
+        }
+    }
+</script>
+{% endblock %}

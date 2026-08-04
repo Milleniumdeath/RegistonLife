@@ -1,0 +1,20 @@
+{% comment %}
+Basseynga yo'l ko'rsatuvchi tugma (Google Maps'da ochiladi).
+
+Manzil havolasi butun loyihada FAQAT shu yerda turadi — joy o'zgarsa yoki
+havola yangilansa, boshqa sahifalarni titkilamasdan shu faylni tahrirlash kifoya.
+
+Parametrlar:
+  full — to'liq kenglikda chiqadi (mijoz kabineti uchun).
+         Berilmasa, landing'dagi hero tugmalari bilan bir o'lchamda bo'ladi.
+
+Ishlatish:
+  {% include 'includes/map_button.html' only %}
+  {% include 'includes/map_button.html' with full=True only %}
+{% endcomment %}
+<a href="https://maps.app.goo.gl/bgHpQP9HA2QDf7Lc8?g_st=atm"
+   target="_blank" rel="noopener noreferrer"
+   title="Basseyn manzilini Google Xaritada ochish"
+   class="clay-sm clay-press text-slate-700 dark:text-slate-200 font-semibold text-sm flex items-center justify-center gap-2 {% if full %}w-full py-3.5{% else %}px-8 py-4{% endif %}">
+    <i data-lucide="map-pin" class="w-5 h-5 text-cyan-500"></i> Basseynga borish
+</a>

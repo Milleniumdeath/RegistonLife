@@ -1,0 +1,34 @@
+# RegistonLife — ishlab chiqarish (production) bog'liqliklari
+#
+# Python 3.12+ talab qilinadi (Django 6.0 => Requires-Python >=3.12).
+# PythonAnywhere'da "innit" system image + Python 3.12 tanlanishi shart.
+#
+# O'rnatish (PythonAnywhere Bash konsolida):
+#   pip install --no-cache-dir -r requirements.txt
+
+# --- Django yadrosi ---
+Django==6.0.7
+
+# --- REST API ---
+djangorestframework==3.17.1
+djangorestframework-simplejwt==5.5.1
+django-cors-headers==4.9.0
+
+# --- Autentifikatsiya (Google Sign-In) ---
+dj-rest-auth==7.2.0
+django-allauth==65.18.0
+google-auth==2.56.2
+
+# --- Statik fayllarni WSGI orqali berish ---
+whitenoise==6.12.0
+
+# --- Hisobotlar (Excel / PDF) ---
+openpyxl==3.1.5
+reportlab==5.0.0
+
+# --- Rasm yuklash (ImageField: to'lov cheklari) ---
+pillow==12.3.0
+
+# --- Yordamchilar ---
+python-dotenv==1.2.2
+requests==2.34.2
